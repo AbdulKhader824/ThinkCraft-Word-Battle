@@ -16,6 +16,7 @@ import 'package:thinkcraft_word_battle/services/impostor/impostor_service.dart';
 import 'package:thinkcraft_word_battle/services/most_likely/most_likely_providers.dart';
 import 'package:thinkcraft_word_battle/services/most_likely/most_likely_service.dart';
 import 'package:thinkcraft_word_battle/services/local_game_service.dart';
+import 'package:thinkcraft_word_battle/services/music_service.dart';
 import 'package:thinkcraft_word_battle/services/profile_store.dart';
 import 'package:thinkcraft_word_battle/services/share_service.dart';
 import 'package:thinkcraft_word_battle/services/sound_service.dart';
@@ -33,6 +34,7 @@ Future<void> pumpGame(
   GameService? service,
   ProfileStore? profiles,
   FakeSoundPlayer? sounds,
+  FakeMusicPlayer? music,
   FakeRoomFinder? finder,
   DrawingService? drawing,
   ImpostorService? impostor,
@@ -63,6 +65,7 @@ Future<void> pumpGame(
         ),
         // Tests never play real audio; they record what would have played.
         soundPlayerProvider.overrideWithValue(sounds ?? FakeSoundPlayer()),
+        musicPlayerProvider.overrideWithValue(music ?? FakeMusicPlayer()),
         // Nor do they open network sockets to look for nearby rooms.
         roomFinderProvider.overrideWithValue(finder ?? FakeRoomFinder()),
         // Nor do they open the phone's share sheet; they note what it got.

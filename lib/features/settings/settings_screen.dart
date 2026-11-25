@@ -74,6 +74,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final musicOn = ref.watch(profileProvider.select((p) => p.musicOn));
     return GameScreen(
       title: 'Settings',
       onBack: () => goBackOrHome(context),
@@ -149,6 +150,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   title: Text('Sound effects', style: AppText.label),
                   subtitle: Text(
                     'Pops, chimes and fanfares',
+                    style: AppText.bodySmall,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            GameCard(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+              child: Material(
+                type: MaterialType.transparency,
+                child: SwitchListTile(
+                  key: const ValueKey('music-switch'),
+                  value: musicOn,
+                  // Saved straight away, so the music stops or starts as
+                  // the switch is flipped.
+                  onChanged: (on) {
+                    final profile = ref.read(profileProvider);
+                    ref
+                        .read(profileProvider.notifier)
+                        .save(profile.copyWith(musicOn: on));
+                  },
+                  secondary: Icon(
+                    musicOn
+                        ? Icons.music_note_rounded
+                        : Icons.music_off_rounded,
+                    color: AppColors.navy,
+                    size: 28,
+                  ),
+                  title: Text('Music', style: AppText.label),
+                  subtitle: Text(
+                    'A tune for the menus and one for each game',
                     style: AppText.bodySmall,
                   ),
                 ),

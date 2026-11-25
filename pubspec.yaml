@@ -74,6 +74,7 @@ flutter:
     - assets/images/stickers/
     - assets/images/categories/
     - assets/images/games/
+    - assets/music/
     - assets/sounds/
     - assets/words/
 

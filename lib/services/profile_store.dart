@@ -20,13 +20,14 @@ class PrefsProfileStore implements ProfileStore {
   static const _nameKey = 'player_name';
   static const _avatarKey = 'player_avatar';
   static const _soundKey = 'sound_on';
+  static const _musicKey = 'music_on';
 
   final SharedPreferencesWithCache _prefs;
 
   static Future<PrefsProfileStore> open() async {
     final prefs = await SharedPreferencesWithCache.create(
       cacheOptions: const SharedPreferencesWithCacheOptions(
-        allowList: {_nameKey, _avatarKey, _soundKey},
+        allowList: {_nameKey, _avatarKey, _soundKey, _musicKey},
       ),
     );
     return PrefsProfileStore(prefs);
@@ -38,6 +39,7 @@ class PrefsProfileStore implements ProfileStore {
     return PlayerProfile(
       name: _prefs.getString(_nameKey) ?? '',
       soundOn: _prefs.getBool(_soundKey) ?? true,
+      musicOn: _prefs.getBool(_musicKey) ?? true,
       avatarIndex: avatar.clamp(0, PlayerProfile.avatarCount - 1),
     );
   }
@@ -47,6 +49,7 @@ class PrefsProfileStore implements ProfileStore {
     await _prefs.setString(_nameKey, profile.name);
     await _prefs.setInt(_avatarKey, profile.avatarIndex);
     await _prefs.setBool(_soundKey, profile.soundOn);
+    await _prefs.setBool(_musicKey, profile.musicOn);
   }
 }
 

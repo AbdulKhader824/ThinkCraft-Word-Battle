@@ -46,6 +46,7 @@ import '../services/drawing/drawing_providers.dart';
 import '../services/game_providers.dart';
 import '../services/impostor/impostor_providers.dart';
 import '../services/most_likely/most_likely_providers.dart';
+import '../services/music_service.dart';
 import '../services/nearby/nearby_discovery.dart';
 
 /// The address of every screen.
@@ -118,6 +119,24 @@ abstract final class AppRoutes {
   static const truthOrDareHowToPlay = '$truthOrDare/how-to-play';
   static const truthOrDarePlay = '$truthOrDare/play';
   static const truthOrDareResults = '$truthOrDare/results';
+  static const truthOrDareGameRoutes = {truthOrDarePlay, truthOrDareResults};
+}
+
+/// The tune for a screen: each game's own once the game has started (its
+/// lobby and on), and the menu tune everywhere else.
+GameMusic musicForRoute(String path) {
+  if (AppRoutes.gameRoutes.contains(path)) return GameMusic.wordBattle;
+  if (AppRoutes.drawingGameRoutes.contains(path)) {
+    return GameMusic.guessTheDrawing;
+  }
+  if (AppRoutes.impostorGameRoutes.contains(path)) return GameMusic.theImpostor;
+  if (AppRoutes.mostLikelyGameRoutes.contains(path)) {
+    return GameMusic.mostLikelyTo;
+  }
+  if (AppRoutes.truthOrDareGameRoutes.contains(path)) {
+    return GameMusic.truthOrDare;
+  }
+  return GameMusic.menu;
 }
 
 /// The Most Likely To... screen for each stage of its game. The vote and

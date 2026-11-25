@@ -209,6 +209,7 @@ These settle conflicts and gaps in the briefs.
 | Categories | 15: Animal, Bird, Place, Person Name, Celebrity, Movie, Cartoon, Food, Vegetable, Flower, Thing, Vehicle, Sport, Game and Brand, in that order everywhere. Create Room starts with four picked (`Category.startingPicks`: Animal, Bird, Place, Person Name); the standard game, used when a room doesn't say (such as a practice bot host's), is the classic six (`Category.defaults`: Animal, Place, Person Name, Movie, Food, Brand); the rest are picked on Create Room, two to a row. Names travel between phones, so they never change. With more than 7 in a room, the answer screen's step row scrolls and follows the current step. Related categories (Animal and Bird, Person Name and Celebrity, Movie and Cartoon, Food and Vegetable, Sport and Game, Brand and Vehicle) are never used for a bot's deliberately wrong answer. The bots' words for the newer nine are in `lib/services/word_bank_more.dart`; a few letters have none (a vegetable with X), and a bot leaves those blank |
 | Room settings | The host picks 1, 3, 5 or 10 rounds (default 3), a 30, 60 or 90 second timer (default 90) and any of the categories (at least 1, default Animal, Bird, Place and Person Name) on Create Room; `GameSettings` validates them |
 | Sound effects | Original tones made by `tool/generate_sounds.py`; on by default with a switch in Settings; they mix with other audio instead of pausing it; votes and Lock In play their own sound instead of the button pop; a card flick plays as each game slides into the middle of the hub |
+| Background music | Original looping tunes made by `tool/generate_music.py` (OGG, in `assets/music/`): one for the hub and menus, and one for each game with its own feel (Word Battle quick, Guess the Drawing dreamy, The Impostor sneaky, Most Likely To... a game show, Truth or Dare drums). A game's tune starts with its lobby (Truth or Dare: its play screen) and lasts to its results; everywhere else, including a game's start, Create and Join screens, has the menu tune. Quiet (35% volume) and mixed with other audio, paused while the app is in the background. A Music switch in Settings (on by default, `PlayerProfile.musicOn`) works straight away. `BackgroundMusic` in `app.dart` picks the tune with `musicForRoute`; tests use `FakeMusicPlayer` |
 | Shorter timers | Bot answer times scale with the timer, and the ring turns yellow at a third and red at a ninth of the time left |
 | Joined rooms | Guests play by the host's settings; the practice bot host uses the standard 3 rounds and all categories |
 | Between rounds | Results shows Next Round, or New Game after the final round; New Game keeps players and settings but clears scores and letters |
@@ -350,7 +351,9 @@ blocklist), run `py -3 tool/build_word_list.py`. Downloads are kept in
 `build/word_sources/`; add `--refresh` to download them again.
 
 To change a sound effect, edit `tool/generate_sounds.py`, then run
-`py -3 tool/generate_sounds.py`. Screens play sounds through `playSound`
+`py -3 tool/generate_sounds.py`. To change a tune, edit `TUNES` in
+`tool/generate_music.py`, then run `py -3 tool/generate_music.py` (it needs
+`py -3 -m pip install soundfile`; numpy and scipy are already here). Screens play sounds through `playSound`
 in `lib/services/sound_service.dart`, which respects the Settings switch.
 
 To change the app icon or splash, edit `assets/images/logo.svg`, then run:

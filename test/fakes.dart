@@ -12,6 +12,7 @@ import 'package:thinkcraft_word_battle/models/round_results.dart';
 import 'package:thinkcraft_word_battle/models/vote.dart';
 import 'package:thinkcraft_word_battle/services/game_service.dart';
 import 'package:thinkcraft_word_battle/services/nearby/nearby_discovery.dart';
+import 'package:thinkcraft_word_battle/services/music_service.dart';
 import 'package:thinkcraft_word_battle/services/profile_store.dart';
 import 'package:thinkcraft_word_battle/services/sound_service.dart';
 
@@ -23,6 +24,29 @@ class FakeSoundPlayer implements SoundPlayer {
 
   @override
   void play(GameSound sound) => played.add(sound);
+
+  @override
+  void dispose() {}
+}
+
+/// Records which tune would be playing, instead of playing it.
+class FakeMusicPlayer implements MusicPlayer {
+  /// Every change of tune, with null for silence.
+  final changes = <GameMusic?>[];
+  bool paused = false;
+
+  GameMusic? get playing => changes.isEmpty ? null : changes.last;
+
+  @override
+  void play(GameMusic? music) {
+    if (music != playing) changes.add(music);
+  }
+
+  @override
+  void pause() => paused = true;
+
+  @override
+  void resume() => paused = false;
 
   @override
   void dispose() {}
