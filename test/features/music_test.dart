@@ -33,6 +33,8 @@ void main() {
     expect(musicForRoute(AppRoutes.mostLikelyResults), GameMusic.mostLikelyTo);
     expect(musicForRoute(AppRoutes.truthOrDarePlay), GameMusic.truthOrDare);
     expect(musicForRoute(AppRoutes.truthOrDareResults), GameMusic.truthOrDare);
+    expect(musicForRoute(AppRoutes.bombPlay), GameMusic.passTheBomb);
+    expect(musicForRoute(AppRoutes.bombCreate), GameMusic.menu);
   });
 
   testWidgets('the menu tune plays, then the game\'s when it starts', (

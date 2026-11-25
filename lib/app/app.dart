@@ -11,6 +11,7 @@ import '../services/game_providers.dart';
 import '../services/impostor/impostor_providers.dart';
 import '../services/most_likely/most_likely_providers.dart';
 import '../services/music_service.dart';
+import '../services/pass_the_bomb/bomb_providers.dart';
 import '../services/profile_store.dart';
 import 'router.dart';
 
@@ -42,6 +43,10 @@ class ThinkCraftApp extends ConsumerWidget {
     });
     // And Most Likely To... rooms.
     ref.listen(mostLikelyRoomProvider, (previous, next) {
+      if ((previous == null) != (next == null)) _keepScreenOn(next != null);
+    });
+    // And Pass the Bomb rooms.
+    ref.listen(bombRoomProvider, (previous, next) {
       if ((previous == null) != (next == null)) _keepScreenOn(next != null);
     });
     // A snack bar sits above every screen, so it stays while the app goes

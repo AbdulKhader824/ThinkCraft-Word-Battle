@@ -19,7 +19,10 @@ enum GameSound {
   valid,
   invalid,
   results,
-  win;
+  win,
+
+  /// Pass the Bomb's bomb going off.
+  boom;
 
   /// The path audioplayers expects, which is relative to `assets/`.
   String get asset => 'sounds/$name.wav';

@@ -3,8 +3,8 @@
 A Flutter party-game app, "Play together. Anywhere." It opens on a game hub,
 a swipeable shelf of 7 game cards. Word Battle ("Think fast. Find unique
 words."), Guess the Drawing, The Impostor, Most Likely To... and Truth or
-Dare are playable; Pass the Bomb and Dumb Charades show Coming soon until
-they're built. Eight more ideas wait off the hub in `GameCatalog.later`.
+Dare and Pass the Bomb are playable; Dumb Charades shows Coming soon until
+it's built. Eight more ideas wait off the hub in `GameCatalog.later`.
 `docs/games.md` tracks every game's status; keep it up to date. The audience is ages 7-16, and it should also
 be fun for adults. The full Word Battle briefs are in `docs/spec.md`.
 
@@ -54,6 +54,7 @@ lib/
     impostor/         The Impostor's screens
     most_likely/      Most Likely To...'s screens
     truth_or_dare/    Truth or Dare's screens (one phone)
+    pass_the_bomb/    Pass the Bomb's screens
   models/             plain immutable data classes
   services/
     rules/            pure Dart rules and scoring
@@ -61,6 +62,7 @@ lib/
     drawing/          Guess the Drawing: engine, host, guest, messages
     impostor/         The Impostor: engine, host, guest, messages
     most_likely/      Most Likely To...: engine, host, guest, messages
+    pass_the_bomb/    Pass the Bomb: engine, host, guest, messages
     online/           online rooms through the relay (RelayServer, RelayGuestLink)
 assets/
   fonts/  images/
@@ -211,7 +213,7 @@ These settle conflicts and gaps in the briefs.
 | Categories | 15: Animal, Bird, Place, Person Name, Celebrity, Movie, Cartoon, Food, Vegetable, Flower, Thing, Vehicle, Sport, Game and Brand, in that order everywhere. Create Room starts with four picked (`Category.startingPicks`: Animal, Bird, Place, Person Name); the standard game, used when a room doesn't say (such as a practice bot host's), is the classic six (`Category.defaults`: Animal, Place, Person Name, Movie, Food, Brand); the rest are picked on Create Room, two to a row. Names travel between phones, so they never change. With more than 7 in a room, the answer screen's step row scrolls and follows the current step. Related categories (Animal and Bird, Person Name and Celebrity, Movie and Cartoon, Food and Vegetable, Sport and Game, Brand and Vehicle) are never used for a bot's deliberately wrong answer. The bots' words for the newer nine are in `lib/services/word_bank_more.dart`; a few letters have none (a vegetable with X), and a bot leaves those blank |
 | Room settings | The host picks 1, 3, 5 or 10 rounds (default 3), a 30, 60 or 90 second timer (default 90) and any of the categories (at least 1, default Animal, Bird, Place and Person Name) on Create Room; `GameSettings` validates them |
 | Sound effects | Original tones made by `tool/generate_sounds.py`; on by default with a switch in Settings; they mix with other audio instead of pausing it; votes and Lock In play their own sound instead of the button pop; a card flick plays as each game slides into the middle of the hub |
-| Background music | Original looping tunes made by `tool/generate_music.py` (OGG, in `assets/music/`): one for the hub and menus, and one for each game with its own feel (Word Battle quick, Guess the Drawing dreamy, The Impostor sneaky, Most Likely To... a game show, Truth or Dare drums). A game's tune starts with its lobby (Truth or Dare: its play screen) and lasts to its results; everywhere else, including a game's start, Create and Join screens, has the menu tune. Quiet (35% volume) and mixed with other audio, paused while the app is in the background. A Music switch in Settings (on by default, `PlayerProfile.musicOn`) works straight away. `BackgroundMusic` in `app.dart` picks the tune with `musicForRoute`; tests use `FakeMusicPlayer` |
+| Background music | Original looping tunes made by `tool/generate_music.py` (OGG, in `assets/music/`): one for the hub and menus, and one for each game with its own feel (Word Battle quick, Guess the Drawing dreamy, The Impostor sneaky, Most Likely To... a game show, Truth or Dare drums, Pass the Bomb hurried ticking). Rewriting a file gives it a new random OGG stream number, so restore tunes that didn't change rather than committing them. A game's tune starts with its lobby (Truth or Dare: its play screen) and lasts to its results; everywhere else, including a game's start, Create and Join screens, has the menu tune. Quiet (35% volume) and mixed with other audio, paused while the app is in the background. A Music switch in Settings (on by default, `PlayerProfile.musicOn`) works straight away. `BackgroundMusic` in `app.dart` picks the tune with `musicForRoute`; tests use `FakeMusicPlayer` |
 | Shorter timers | Bot answer times scale with the timer, and the ring turns yellow at a third and red at a ninth of the time left |
 | Joined rooms | Guests play by the host's settings; the practice bot host uses the standard 3 rounds and all categories |
 | Between rounds | Results shows Next Round, or New Game after the final round; New Game keeps players and settings but clears scores and letters |
@@ -324,6 +326,28 @@ holds the game; `truthOrDareRandomProvider` can be seeded.
 | Done or Skip | Done: 1 point (a truth or a dare). Skip: a life lost. Everyone has 3 lives (hearts); after 3 skips a player is out, keeps their points and gets no more turns. Fewer than 2 players still in ends the game |
 | End | After the last round, or End game (asks first). Winner by points (ties share), Bravest (most dares), Most Honest (most truths), confetti when someone scored, Play Again (same players and settings) and Return Home |
 | Cards | 60 in each of Kids truths, Kids dares, Teens truths and Teens dares. Dares happen in the room: nothing dangerous, nothing to eat or drink, nothing that costs money, nothing posted online, nothing done to people outside the game. Truths never ask about crushes, bodies, looks or money |
+
+## Pass the Bomb
+
+Built like Most Likely To..., beside it: `BombRoom` in `lib/models/`,
+`BombRules` and `BombPuzzles` in `lib/services/rules/`, and
+`lib/services/pass_the_bomb/`: `BombEngine` runs the game on the host's
+phone, `BombHost` and `BombClient` carry it between phones, and
+`AppBombService` (`bombServiceProvider`) is what the screens use. Messages
+and room announcements carry `'game': 'pass_the_bomb'`. When the bomb goes
+off is only in the engine (`fuseEnd`), never in any room sent out, the
+host's included; `roomFor(playerId)` gives the puzzle only to the holder.
+
+| Situation | Decision |
+| --- | --- |
+| Rooms | Friends nearby or online. No practice and no bots. 2-8 players; the host can start with 2 once everyone is ready |
+| Room settings | Lives 1, 2 or 3 (default 2) and puzzles Easy (default: counting, small sums, patterns, odd one out), Medium (bigger sums, times tables, patterns going down, opposites) or Hard (big sums, harder tables, dividing, doubling and growing patterns) |
+| A bomb | Lit with a random player still in (and here). The fuse is a hidden random 20-40 seconds; nobody's phone knows it. Everyone hears ticking, faster for the last 5 seconds (`hurry`) |
+| Puzzles | Only the holder sees theirs: a prompt and 4 answers to tap. Right: the bomb passes to a random player still in, not straight back to whoever passed it (unless there's nobody else), never to a player who is out, and to away players only if nobody else is here. Wrong: a new puzzle, and answers are locked for 2 seconds (checked on the host). Answers to an old puzzle are ignored. Exactly one answer is right: odd-one-out groups and opposite pairs never share a word |
+| Boom | The holder loses a life; with none left they're out (they watch: "You're out. Cheer them on!"). 5 seconds showing who it caught, then the next bomb, until one player is left |
+| Away and leaving | A holder who drops or leaves passes the bomb on, no point. A guest who drops can rejoin. Fewer than 2 players in the room closes it, as does the host leaving; fewer than 2 still in ends the game |
+| Results | The last one standing wins (players still in when a game ends early share 1st); then the order out, last out highest. Each player's passes, and the Quickest thinker (most puzzles solved, ties share). Confetti for the winner, New Game (host only) and Return Home. No rounds or Next Round |
+| Sound and music | A cartoon "poof" (`GameSound.boom`) when it goes off, a ding for solving, a boop for a wrong answer, and its own hurried tune |
 
 ## Phase status
 

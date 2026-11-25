@@ -50,6 +50,7 @@ abstract final class GameCatalog {
   static const theImpostorRoute = '/the-impostor';
   static const mostLikelyToRoute = '/most-likely-to';
   static const truthOrDareRoute = '/truth-or-dare';
+  static const passTheBombRoute = '/pass-the-bomb';
 
   /// The games on the hub: the playable ones, then the next ones coming.
   static const games = [
@@ -93,6 +94,7 @@ abstract final class GameCatalog {
       name: 'Pass the Bomb',
       tagline: 'Solve a quick puzzle to pass the bomb before it pops!',
       devices: GameDevices.everyPhone,
+      route: passTheBombRoute,
     ),
     GameInfo(
       id: 'dumb_charades',

@@ -23,6 +23,12 @@ import '../features/most_likely/most_likely_how_to_play_screen.dart';
 import '../features/most_likely/most_likely_lobby_screen.dart';
 import '../features/most_likely/most_likely_play_screen.dart';
 import '../features/most_likely/most_likely_results_screen.dart';
+import '../features/pass_the_bomb/bomb_create_screen.dart';
+import '../features/pass_the_bomb/bomb_home_screen.dart';
+import '../features/pass_the_bomb/bomb_how_to_play_screen.dart';
+import '../features/pass_the_bomb/bomb_lobby_screen.dart';
+import '../features/pass_the_bomb/bomb_play_screen.dart';
+import '../features/pass_the_bomb/bomb_results_screen.dart';
 import '../features/truth_or_dare/truth_or_dare_home_screen.dart';
 import '../features/truth_or_dare/truth_or_dare_how_to_play_screen.dart';
 import '../features/truth_or_dare/truth_or_dare_play_screen.dart';
@@ -38,6 +44,7 @@ import '../features/results/results_screen.dart';
 import '../features/settings/how_to_play_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/validation/validation_screen.dart';
+import '../models/bomb_room.dart';
 import '../models/drawing_room.dart';
 import '../models/game_phase.dart';
 import '../models/impostor_room.dart';
@@ -48,6 +55,7 @@ import '../services/impostor/impostor_providers.dart';
 import '../services/most_likely/most_likely_providers.dart';
 import '../services/music_service.dart';
 import '../services/nearby/nearby_discovery.dart';
+import '../services/pass_the_bomb/bomb_providers.dart';
 
 /// The address of every screen.
 abstract final class AppRoutes {
@@ -120,6 +128,16 @@ abstract final class AppRoutes {
   static const truthOrDarePlay = '$truthOrDare/play';
   static const truthOrDareResults = '$truthOrDare/results';
   static const truthOrDareGameRoutes = {truthOrDarePlay, truthOrDareResults};
+
+  // Pass the Bomb.
+  static const bomb = GameCatalog.passTheBombRoute;
+  static const bombCreate = '$bomb/create';
+  static const bombJoin = '$bomb/join';
+  static const bombHowToPlay = '$bomb/how-to-play';
+  static const bombLobby = '$bomb/lobby';
+  static const bombPlay = '$bomb/play';
+  static const bombResults = '$bomb/results';
+  static const bombGameRoutes = {bombLobby, bombPlay, bombResults};
 }
 
 /// The tune for a screen: each game's own once the game has started (its
@@ -136,7 +154,28 @@ GameMusic musicForRoute(String path) {
   if (AppRoutes.truthOrDareGameRoutes.contains(path)) {
     return GameMusic.truthOrDare;
   }
+  if (AppRoutes.bombGameRoutes.contains(path)) return GameMusic.passTheBomb;
   return GameMusic.menu;
+}
+
+/// The Pass the Bomb screen for each stage of its game. The fuse and the
+/// boom share one screen; results have their own.
+String routeForBombPhase(BombPhase phase) {
+  return switch (phase) {
+    BombPhase.lobby => AppRoutes.bombLobby,
+    BombPhase.results => AppRoutes.bombResults,
+    _ => AppRoutes.bombPlay,
+  };
+}
+
+/// Like [gameRedirect], for Pass the Bomb. Returns null when that game has
+/// nothing to say about [location].
+String? bombRedirect(String location, BombPhase? phase) {
+  if (phase == null) {
+    return AppRoutes.bombGameRoutes.contains(location) ? AppRoutes.home : null;
+  }
+  final target = routeForBombPhase(phase);
+  return location == target ? null : target;
 }
 
 /// The Most Likely To... screen for each stage of its game. The vote and
@@ -300,6 +339,11 @@ final routerProvider = Provider<GoRouter>((ref) {
     (_, room) => mostLikelyPhase.value = room?.phase,
   );
 
+  final bombPhase = ValueNotifier<BombPhase?>(
+    ref.read(bombRoomProvider)?.phase,
+  );
+  ref.listen(bombRoomProvider, (_, room) => bombPhase.value = room?.phase);
+
   final router = GoRouter(
     initialLocation: AppRoutes.splash,
     refreshListenable: Listenable.merge([
@@ -307,6 +351,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       drawingPhase,
       impostorPhase,
       mostLikelyPhase,
+      bombPhase,
     ]),
     redirect: (context, state) {
       final location = state.matchedLocation;
@@ -322,9 +367,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (mostLikelyPhase.value != null) {
         return mostLikelyRedirect(location, mostLikelyPhase.value);
       }
+      if (bombPhase.value != null) {
+        return bombRedirect(location, bombPhase.value);
+      }
       return drawingRedirect(location, null) ??
           impostorRedirect(location, null) ??
           mostLikelyRedirect(location, null) ??
+          bombRedirect(location, null) ??
           gameRedirect(location, phase.value);
     },
     routes: [
@@ -378,6 +427,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       _route(AppRoutes.truthOrDarePlay, const TruthOrDarePlayScreen()),
       _route(AppRoutes.truthOrDareResults, const TruthOrDareResultsScreen()),
+      _route(AppRoutes.bomb, const BombHomeScreen()),
+      _route(AppRoutes.bombCreate, const BombCreateScreen()),
+      _route(
+        AppRoutes.bombJoin,
+        const JoinRoomScreen(game: NearbyRoomInfo.passTheBomb),
+      ),
+      _route(AppRoutes.bombHowToPlay, const BombHowToPlayScreen()),
+      _route(AppRoutes.bombLobby, const BombLobbyScreen()),
+      _route(AppRoutes.bombPlay, const BombPlayScreen()),
+      _route(AppRoutes.bombResults, const BombResultsScreen()),
     ],
   );
 
@@ -387,6 +446,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     drawingPhase.dispose();
     impostorPhase.dispose();
     mostLikelyPhase.dispose();
+    bombPhase.dispose();
   });
   return router;
 });

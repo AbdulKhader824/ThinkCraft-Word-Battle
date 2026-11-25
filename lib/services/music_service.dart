@@ -12,7 +12,8 @@ enum GameMusic {
   guessTheDrawing('guess_the_drawing'),
   theImpostor('the_impostor'),
   mostLikelyTo('most_likely_to'),
-  truthOrDare('truth_or_dare');
+  truthOrDare('truth_or_dare'),
+  passTheBomb('pass_the_bomb');
 
   const GameMusic(this.file);
 

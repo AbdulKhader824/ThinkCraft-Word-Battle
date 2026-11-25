@@ -172,6 +172,23 @@ def main():
         *sparkles,
     ))
 
+    # A cartoon "poof" when Pass the Bomb's bomb goes off: a soft rumble
+    # and a falling boing, funny rather than scary.
+    count = int(RATE * 0.6)
+    rumble = []
+    smooth = 0.0
+    for i in range(count):
+        t = i / count
+        # Low-passed noise, fading out.
+        smooth += (random.uniform(-1, 1) - smooth) * 0.08
+        rumble.append(smooth * 3 * math.exp(-t * 6))
+    save("boom", mix(
+        rumble,
+        tone(330, 0.5, wave_shape="triangle", glide_to=70, release=0.6,
+             volume=0.8),
+        offset(tone(note("C6"), 0.15, volume=0.25), 0.25),
+    ))
+
 
 if __name__ == "__main__":
     main()

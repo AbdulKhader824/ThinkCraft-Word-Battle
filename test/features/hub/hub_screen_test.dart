@@ -19,11 +19,10 @@ void main() {
       expect(GameCatalog.later.where((game) => game.isPlayable), isEmpty);
     });
 
-    test('after the playable games, Pass the Bomb and Dumb Charades are '
-        'coming soon', () {
+    test('after the playable games, Dumb Charades is coming soon', () {
       final soon = GameCatalog.games.where((game) => !game.isPlayable);
-      expect(soon.map((game) => game.id), ['pass_the_bomb', 'dumb_charades']);
-      expect(GameCatalog.games.skip(5), soon);
+      expect(soon.map((game) => game.id), ['dumb_charades']);
+      expect(GameCatalog.games.skip(6), soon);
     });
 
     test('Word Battle comes first, then Guess the Drawing; The Impostor is '
@@ -37,6 +36,7 @@ void main() {
           'the_impostor',
           'most_likely_to',
           'truth_or_dare',
+          'pass_the_bomb',
         ],
       );
     });
@@ -61,18 +61,18 @@ void main() {
     await pumpGame(tester);
     await goToHome(tester);
 
-    // Guess the Drawing is next and playable; after the five playable
-    // games, Pass the Bomb is coming soon.
+    // Guess the Drawing is next and playable; after the six playable
+    // games, Dumb Charades is coming soon.
     await tester.drag(find.byType(PageView), const Offset(-200, 0));
     await tester.pumpAndSettle();
     expect(find.text('Guess the Drawing'), findsOneWidget);
     expect(buttonLabelled('Play'), findsOneWidget);
 
-    for (var swipe = 0; swipe < 4; swipe++) {
+    for (var swipe = 0; swipe < 5; swipe++) {
       await tester.drag(find.byType(PageView), const Offset(-200, 0));
       await tester.pumpAndSettle();
     }
-    expect(find.text('Pass the Bomb'), findsOneWidget);
+    expect(find.text('Dumb Charades'), findsOneWidget);
     expect(buttonLabelled('Play'), findsNothing);
     // The ideas for later aren't on the hub.
     expect(find.text('Colour Rush'), findsNothing);

@@ -425,6 +425,22 @@ TUNES = {
                "hat": list(range(0, 16, 2))},
         drum_gain=DRUM_GAIN,
         mix={"lead": 0.42, "bass": 0.42, "pad": 0.12, "drums": 0.52}),
+    # Pass the Bomb: hurried, with ticking hats like a clock.
+    "pass_the_bomb": dict(
+        seed=71, bpm=138, root=60, scale=MINOR, progression=[0, 3, 4, 0],
+        lead=pizzicato, lead_range=(67, 84),
+        rhythms=[
+            [(0, 1), (2, 1), (4, 1), (6, 1), (8, 2), (12, 2)],
+            [(0, 2), (3, 1), (6, 1), (8, 1), (10, 1), (12, 4)],
+            [(0, 1), (1, 1), (2, 2), (8, 1), (9, 1), (10, 2), (14, 2)],
+            [(0, 2), (4, 2), (8, 2), (10, 2), (12, 4)],
+        ],
+        bass=[(s, 2, "r" if s % 8 == 0 else "o") for s in range(0, 16, 2)],
+        pad=False, arp=(marimba, [0, 3, 6, 9, 12]), fill=True,
+        drums={"kick": [0, 8, 10], "snare": [4, 12],
+               "hat": list(range(16))},
+        drum_gain={**DRUM_GAIN, "hat": 0.12},
+        mix={"lead": 0.5, "bass": 0.38, "arp": 0.1, "drums": 0.5}),
 }
 
 

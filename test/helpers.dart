@@ -17,6 +17,8 @@ import 'package:thinkcraft_word_battle/services/most_likely/most_likely_provider
 import 'package:thinkcraft_word_battle/services/most_likely/most_likely_service.dart';
 import 'package:thinkcraft_word_battle/services/local_game_service.dart';
 import 'package:thinkcraft_word_battle/services/music_service.dart';
+import 'package:thinkcraft_word_battle/services/pass_the_bomb/bomb_providers.dart';
+import 'package:thinkcraft_word_battle/services/pass_the_bomb/bomb_service.dart';
 import 'package:thinkcraft_word_battle/services/profile_store.dart';
 import 'package:thinkcraft_word_battle/services/share_service.dart';
 import 'package:thinkcraft_word_battle/services/sound_service.dart';
@@ -39,6 +41,7 @@ Future<void> pumpGame(
   DrawingService? drawing,
   ImpostorService? impostor,
   MostLikelyService? mostLikely,
+  BombService? bomb,
   List<String>? shared,
   double textScale = 1,
   bool reduceMotion = true,
@@ -84,6 +87,11 @@ Future<void> pumpGame(
           mostLikelyServiceProvider.overrideWith((ref) {
             ref.onDispose(mostLikely.dispose);
             return mostLikely;
+          }),
+        if (bomb != null)
+          bombServiceProvider.overrideWith((ref) {
+            ref.onDispose(bomb.dispose);
+            return bomb;
           }),
       ],
       child: const ThinkCraftApp(),
