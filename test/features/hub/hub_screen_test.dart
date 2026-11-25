@@ -11,10 +11,19 @@ import '../../helpers.dart';
 
 void main() {
   group('game catalog', () {
-    test('has 15 games with unique ids', () {
-      final ids = GameCatalog.games.map((game) => game.id).toSet();
-      expect(GameCatalog.games, hasLength(15));
-      expect(ids, hasLength(15));
+    test('the hub has 7 games; 8 more ideas wait for later; ids unique', () {
+      final all = [...GameCatalog.games, ...GameCatalog.later];
+      expect(GameCatalog.games, hasLength(7));
+      expect(GameCatalog.later, hasLength(8));
+      expect(all.map((game) => game.id).toSet(), hasLength(15));
+      expect(GameCatalog.later.where((game) => game.isPlayable), isEmpty);
+    });
+
+    test('after the playable games, Pass the Bomb and Dumb Charades are '
+        'coming soon', () {
+      final soon = GameCatalog.games.where((game) => !game.isPlayable);
+      expect(soon.map((game) => game.id), ['pass_the_bomb', 'dumb_charades']);
+      expect(GameCatalog.games.skip(5), soon);
     });
 
     test('Word Battle comes first, then Guess the Drawing; The Impostor is '
@@ -33,7 +42,7 @@ void main() {
     });
 
     test('every game has a bundled picture', () {
-      for (final game in GameCatalog.games) {
+      for (final game in [...GameCatalog.games, ...GameCatalog.later]) {
         expect(File(game.picture).existsSync(), isTrue, reason: game.picture);
       }
     });
@@ -52,16 +61,21 @@ void main() {
     await pumpGame(tester);
     await goToHome(tester);
 
-    // Guess the Drawing is next and playable; Colour Rush is coming soon.
+    // Guess the Drawing is next and playable; after the five playable
+    // games, Pass the Bomb is coming soon.
     await tester.drag(find.byType(PageView), const Offset(-200, 0));
     await tester.pumpAndSettle();
     expect(find.text('Guess the Drawing'), findsOneWidget);
     expect(buttonLabelled('Play'), findsOneWidget);
 
-    await tester.drag(find.byType(PageView), const Offset(-200, 0));
-    await tester.pumpAndSettle();
-    expect(find.text('Colour Rush'), findsOneWidget);
+    for (var swipe = 0; swipe < 4; swipe++) {
+      await tester.drag(find.byType(PageView), const Offset(-200, 0));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Pass the Bomb'), findsOneWidget);
     expect(buttonLabelled('Play'), findsNothing);
+    // The ideas for later aren't on the hub.
+    expect(find.text('Colour Rush'), findsNothing);
 
     final soon = tester.widget<InkWell>(buttonLabelled('Coming soon'));
     expect(soon.onTap, isNull, reason: 'Coming soon games cannot start');

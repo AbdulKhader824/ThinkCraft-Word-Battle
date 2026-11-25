@@ -1,9 +1,11 @@
 # PlayPals
 
 A Flutter party-game app, "Play together. Anywhere." It opens on a game hub,
-a swipeable shelf of 15 game cards. Word Battle ("Think fast. Find unique
-words."), Guess the Drawing, The Impostor, Most Likely To... and Truth or Dare are playable, and the rest show Coming soon
-until they're built, one at a time. The audience is ages 7-16, and it should also
+a swipeable shelf of 7 game cards. Word Battle ("Think fast. Find unique
+words."), Guess the Drawing, The Impostor, Most Likely To... and Truth or
+Dare are playable; Pass the Bomb and Dumb Charades show Coming soon until
+they're built. Eight more ideas wait off the hub in `GameCatalog.later`.
+`docs/games.md` tracks every game's status; keep it up to date. The audience is ages 7-16, and it should also
 be fun for adults. The full Word Battle briefs are in `docs/spec.md`.
 
 The project folder, Dart package (`thinkcraft_word_battle`) and Android
@@ -139,7 +141,7 @@ Motion: screen parts arrive one by one through `Entrance` (give each an
 stacks of shadows, which were slow. Wrap anything that animates forever in a
 `RepaintBoundary`. The splash screen preloads the category pictures and SVGs.
 
-Game hub: `GameCatalog.games` lists every game with its name, tagline,
+Game hub: `GameCatalog.games` lists the hub's games (and `GameCatalog.later` the ideas off it) with their name, tagline,
 devices and card picture (3:4, `assets/images/games/<id>.webp`). A game
 becomes playable by giving it a `route`. The middle card wears a bobbing
 crown and has two star sparkles (a glow was tried and dropped); side cards shrink,

@@ -1,7 +1,8 @@
 /// Every game in PlayPals, in the order the hub shows them.
 ///
 /// A game becomes playable by giving it a [GameInfo.route]. Until then the
-/// hub shows it as Coming soon.
+/// hub shows it as Coming soon. Ideas not started yet wait in
+/// [GameCatalog.later], off the hub.
 library;
 
 /// What a game needs to be played.
@@ -50,6 +51,7 @@ abstract final class GameCatalog {
   static const mostLikelyToRoute = '/most-likely-to';
   static const truthOrDareRoute = '/truth-or-dare';
 
+  /// The games on the hub: the playable ones, then the next ones coming.
   static const games = [
     GameInfo(
       id: 'word_battle',
@@ -66,18 +68,6 @@ abstract final class GameCatalog {
       route: guessTheDrawingRoute,
     ),
     GameInfo(
-      id: 'card_game',
-      name: 'Colour Rush',
-      tagline: 'Match colours and numbers. Skip, reverse and draw!',
-      devices: GameDevices.everyPhone,
-    ),
-    GameInfo(
-      id: 'ludo',
-      name: 'Ludo',
-      tagline: 'Roll the dice, race your tokens home and cut others.',
-      devices: GameDevices.everyPhone,
-    ),
-    GameInfo(
       id: 'the_impostor',
       name: 'The Impostor',
       tagline: 'Everyone knows the secret word except one. Who is it?',
@@ -90,18 +80,6 @@ abstract final class GameCatalog {
       tagline: 'Vote for who fits each funny question best.',
       devices: GameDevices.everyPhone,
       route: mostLikelyToRoute,
-    ),
-    GameInfo(
-      id: 'two_truths_one_lie',
-      name: 'Two Truths, One Lie',
-      tagline: 'Share three facts about you. Can they spot the fake?',
-      devices: GameDevices.everyPhone,
-    ),
-    GameInfo(
-      id: 'tap_tug_of_war',
-      name: 'Tap Tug-of-War',
-      tagline: 'Tap as fast as you can to pull the rope to your side!',
-      devices: GameDevices.everyPhone,
     ),
     GameInfo(
       id: 'truth_or_dare',
@@ -117,16 +95,45 @@ abstract final class GameCatalog {
       devices: GameDevices.everyPhone,
     ),
     GameInfo(
-      id: 'bluff_it',
-      name: 'Bluff It',
-      tagline: 'Write fake answers to fool friends, then find the real one.',
-      devices: GameDevices.everyPhone,
-    ),
-    GameInfo(
       id: 'dumb_charades',
       name: 'Dumb Charades',
       tagline: 'Act out Malayalam movie titles before time runs out.',
       devices: GameDevices.onePhone,
+    ),
+  ];
+
+  /// Game ideas kept for later, not shown on the hub. To work on one, move
+  /// it into [games], where it shows as Coming soon until it has a route.
+  static const later = [
+    GameInfo(
+      id: 'card_game',
+      name: 'Colour Rush',
+      tagline: 'Match colours and numbers. Skip, reverse and draw!',
+      devices: GameDevices.everyPhone,
+    ),
+    GameInfo(
+      id: 'ludo',
+      name: 'Ludo',
+      tagline: 'Roll the dice, race your tokens home and cut others.',
+      devices: GameDevices.everyPhone,
+    ),
+    GameInfo(
+      id: 'two_truths_one_lie',
+      name: 'Two Truths, One Lie',
+      tagline: 'Share three facts about you. Can they spot the fake?',
+      devices: GameDevices.everyPhone,
+    ),
+    GameInfo(
+      id: 'tap_tug_of_war',
+      name: 'Tap Tug-of-War',
+      tagline: 'Tap as fast as you can to pull the rope to your side!',
+      devices: GameDevices.everyPhone,
+    ),
+    GameInfo(
+      id: 'bluff_it',
+      name: 'Bluff It',
+      tagline: 'Write fake answers to fool friends, then find the real one.',
+      devices: GameDevices.everyPhone,
     ),
     GameInfo(
       id: 'complete_the_lyrics',
