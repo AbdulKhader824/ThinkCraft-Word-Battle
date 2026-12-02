@@ -30,7 +30,6 @@ class ImpostorEngine {
   int _nextGuestNumber = 1;
 
   final _usedWords = <String>{};
-  final _timesImpostor = <String, int>{};
 
   Timer? _stageTimer;
 
@@ -52,7 +51,6 @@ class ImpostorEngine {
   }) {
     _clearTimer();
     _usedWords.clear();
-    _timesImpostor.clear();
     _nextGuestNumber = 1;
     _publish(
       ImpostorRoom(
@@ -189,7 +187,6 @@ class ImpostorEngine {
     final room = _room;
     if (room == null || playerId != hostId) return;
     if (room.phase != ImpostorPhase.lobby || !room.canStart) return;
-    _timesImpostor.clear();
     _publish(room.copyWith(scores: const {}, awayIds: const {}));
     _beginRound(1);
   }
@@ -198,7 +195,6 @@ class ImpostorEngine {
   void newGame(String playerId) {
     final room = _room;
     if (room == null || playerId != hostId || !room.isGameOver) return;
-    _timesImpostor.clear();
     _publish(room.copyWith(scores: const {}, round: 0));
     _beginRound(1);
   }
@@ -214,12 +210,7 @@ class ImpostorEngine {
     _clearTimer();
     final room = _room!;
     final here = _here(room);
-    final impostorId = ImpostorRules.pickImpostor(
-      here,
-      _timesImpostor,
-      _random,
-    );
-    _timesImpostor[impostorId] = (_timesImpostor[impostorId] ?? 0) + 1;
+    final impostorId = ImpostorRules.pickImpostor(here, _random);
     final pick = ImpostorWords.pick(
       room.settings.topics,
       _random,

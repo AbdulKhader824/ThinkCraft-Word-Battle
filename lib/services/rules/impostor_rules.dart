@@ -23,36 +23,12 @@ abstract final class ImpostorRules {
   /// How many words the Impostor picks from, the real one included.
   static const guessChoiceCount = 6;
 
-  /// Each player's chance of being the Impostor. Everyone starts the same,
-  /// and each time a player has been the Impostor their chance halves, so
-  /// anyone can still be picked, even twice in a row.
-  static Map<String, double> impostorChances(
-    List<String> playerIds,
-    Map<String, int> timesImpostor,
-  ) {
-    final weights = {
-      for (final id in playerIds) id: pow(0.5, timesImpostor[id] ?? 0),
-    };
-    final total = weights.values.fold<num>(0, (sum, weight) => sum + weight);
-    return {
-      for (final MapEntry(:key, :value) in weights.entries) key: value / total,
-    };
-  }
-
-  /// Picks this round's Impostor from [playerIds].
-  static String pickImpostor(
-    List<String> playerIds,
-    Map<String, int> timesImpostor,
-    Random random,
-  ) {
-    final chances = impostorChances(playerIds, timesImpostor);
-    var roll = random.nextDouble();
-    for (final id in playerIds) {
-      roll -= chances[id]!;
-      if (roll < 0) return id;
-    }
-    return playerIds.last;
-  }
+  /// Picks this round's Impostor from [playerIds]: everyone has the same
+  /// chance every round, whoever was picked before. Leaning away from past
+  /// Impostors made the picks go round almost in turn, so players could
+  /// guess who was next.
+  static String pickImpostor(List<String> playerIds, Random random) =>
+      playerIds[random.nextInt(playerIds.length)];
 
   /// The clue order: everyone in a random order, [turns] times round, and
   /// never starting with the Impostor, who would have nothing to go on.

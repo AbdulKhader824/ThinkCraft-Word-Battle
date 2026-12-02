@@ -90,32 +90,22 @@ void main() {
   });
 
   group('picking the Impostor', () {
-    test('everyone starts with the same chance', () {
-      final chances = ImpostorRules.impostorChances(five, {});
-      for (final chance in chances.values) {
-        expect(chance, closeTo(0.2, 1e-9));
-      }
-    });
-
-    test('each time as the Impostor halves the chance', () {
-      final once = ImpostorRules.impostorChances(five, {'riya': 1});
-      expect(once['riya'], closeTo(0.5 / 4.5, 1e-9));
-      expect(once['ali'], closeTo(1 / 4.5, 1e-9));
-
-      final twice = ImpostorRules.impostorChances(five, {'riya': 2});
-      expect(twice['riya'], closeTo(0.25 / 4.25, 1e-9));
-    });
-
-    test('picks follow the chances, and repeats can happen', () {
+    test('everyone has the same chance every round, and repeats happen', () {
       final random = Random(7);
       final counts = <String, int>{};
-      for (var roll = 0; roll < 9000; roll++) {
-        final id = ImpostorRules.pickImpostor(five, {'riya': 1}, random);
+      var repeats = 0;
+      String? last;
+      for (var roll = 0; roll < 10000; roll++) {
+        final id = ImpostorRules.pickImpostor(five, random);
         counts[id] = (counts[id] ?? 0) + 1;
+        if (id == last) repeats++;
+        last = id;
       }
-      // Riya: 1 in 9; each of the others: 2 in 9.
-      expect(counts['riya']! / 9000, closeTo(1 / 9, 0.02));
-      expect(counts['ali']! / 9000, closeTo(2 / 9, 0.02));
+      for (final id in five) {
+        expect(counts[id]! / 10000, closeTo(0.2, 0.02), reason: id);
+      }
+      // The same Impostor twice running about 1 time in 5.
+      expect(repeats / 10000, closeTo(0.2, 0.02));
     });
   });
 

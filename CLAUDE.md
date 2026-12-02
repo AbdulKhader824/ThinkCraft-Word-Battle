@@ -279,7 +279,7 @@ until the reveal.
 | Caught | Most votes on the Impostor catches them. A tie, or no votes, means not caught |
 | Guess | Always, caught or not: the Impostor picks the word from 6 of the same topic. Running out of time counts as wrong. Everyone else sees the choices but can't tap them |
 | Points | Voting for the Impostor: 3. Everyone but the Impostor gets 1 more if they're caught. The Impostor: 2 for each player who voted for someone else (players who didn't vote don't count), 3 if not caught, and 3 for the right word, caught or not |
-| Picking the Impostor | Random, and anyone can be picked in any round, even twice running, but each time a player has been the Impostor their chance halves (`ImpostorRules.impostorChances`). Counts reset with a new game |
+| Picking the Impostor | Random, with the same chance for everyone every round (`ImpostorRules.pickImpostor`), so the same player can be picked twice running. Lowering past Impostors' chances made picks go round almost in turn, which players could predict |
 | Words | Never repeat in a room until a topic runs out. Kept free of anything `soundsRude` catches, even inside a word (so no "grapes" or "peacock") |
 | Impostor leaves | If the Impostor leaves or drops mid-round, the round ends: "The Impostor left!", nobody scores, and results show Next Round |
 | Between rounds | Like the other games: Next Round starts when everyone here is ready, or after 60 seconds with those who are; the rest leave. Fewer than 3 left closes the room, as does the host leaving |
