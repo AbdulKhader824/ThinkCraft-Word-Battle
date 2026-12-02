@@ -29,6 +29,11 @@ import '../features/pass_the_bomb/bomb_how_to_play_screen.dart';
 import '../features/pass_the_bomb/bomb_lobby_screen.dart';
 import '../features/pass_the_bomb/bomb_play_screen.dart';
 import '../features/pass_the_bomb/bomb_results_screen.dart';
+import '../features/dumb_charades/charades_home_screen.dart';
+import '../features/dumb_charades/charades_how_to_play_screen.dart';
+import '../features/dumb_charades/charades_play_screen.dart';
+import '../features/dumb_charades/charades_results_screen.dart';
+import '../features/dumb_charades/charades_setup_screen.dart';
 import '../features/truth_or_dare/truth_or_dare_home_screen.dart';
 import '../features/truth_or_dare/truth_or_dare_how_to_play_screen.dart';
 import '../features/truth_or_dare/truth_or_dare_play_screen.dart';
@@ -138,6 +143,14 @@ abstract final class AppRoutes {
   static const bombPlay = '$bomb/play';
   static const bombResults = '$bomb/results';
   static const bombGameRoutes = {bombLobby, bombPlay, bombResults};
+
+  // Dumb Charades, on one phone.
+  static const charades = GameCatalog.dumbCharadesRoute;
+  static const charadesSetup = '$charades/teams';
+  static const charadesHowToPlay = '$charades/how-to-play';
+  static const charadesPlay = '$charades/play';
+  static const charadesResults = '$charades/results';
+  static const charadesGameRoutes = {charadesPlay, charadesResults};
 }
 
 /// The tune for a screen: each game's own once the game has started (its
@@ -155,6 +168,9 @@ GameMusic musicForRoute(String path) {
     return GameMusic.truthOrDare;
   }
   if (AppRoutes.bombGameRoutes.contains(path)) return GameMusic.passTheBomb;
+  if (AppRoutes.charadesGameRoutes.contains(path)) {
+    return GameMusic.dumbCharades;
+  }
   return GameMusic.menu;
 }
 
@@ -437,6 +453,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route(AppRoutes.bombLobby, const BombLobbyScreen()),
       _route(AppRoutes.bombPlay, const BombPlayScreen()),
       _route(AppRoutes.bombResults, const BombResultsScreen()),
+      _route(AppRoutes.charades, const CharadesHomeScreen()),
+      _route(AppRoutes.charadesSetup, const CharadesSetupScreen()),
+      _route(AppRoutes.charadesHowToPlay, const CharadesHowToPlayScreen()),
+      _route(AppRoutes.charadesPlay, const CharadesPlayScreen()),
+      _route(AppRoutes.charadesResults, const CharadesResultsScreen()),
     ],
   );
 

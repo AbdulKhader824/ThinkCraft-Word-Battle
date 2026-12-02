@@ -35,6 +35,8 @@ void main() {
     expect(musicForRoute(AppRoutes.truthOrDareResults), GameMusic.truthOrDare);
     expect(musicForRoute(AppRoutes.bombPlay), GameMusic.passTheBomb);
     expect(musicForRoute(AppRoutes.bombCreate), GameMusic.menu);
+    expect(musicForRoute(AppRoutes.charadesPlay), GameMusic.dumbCharades);
+    expect(musicForRoute(AppRoutes.charadesSetup), GameMusic.menu);
   });
 
   testWidgets('the menu tune plays, then the game\'s when it starts', (

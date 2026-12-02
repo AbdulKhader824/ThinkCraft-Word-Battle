@@ -15,7 +15,7 @@ and the ideas waiting are `GameCatalog.later`
 | 4 | Most Likely To... | Every phone, 3-8 | ✅ Playable |
 | 5 | Truth or Dare | One phone, 2-12 | ✅ Playable |
 | 6 | Pass the Bomb | Every phone, 2-8 | ✅ Playable |
-| 7 | Dumb Charades | One phone | 🔜 Coming soon (next) |
+| 7 | Dumb Charades | One phone, 4-16 in 2 teams | ✅ Playable |
 
 ## Ideas for later (hidden from the hub)
 
@@ -36,7 +36,7 @@ back. To start one, move it from `GameCatalog.later` into
 
 ## Plan
 
-1. Build Dumb Charades.
+1. ~~Build Dumb Charades.~~ Done.
 2. A week of testing every game, then fixes.
 3. Prepare the Play Store release and run the 14-day closed test.
 4. Pick the next ideas from the list above by what players ask for.

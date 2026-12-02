@@ -51,6 +51,7 @@ abstract final class GameCatalog {
   static const mostLikelyToRoute = '/most-likely-to';
   static const truthOrDareRoute = '/truth-or-dare';
   static const passTheBombRoute = '/pass-the-bomb';
+  static const dumbCharadesRoute = '/dumb-charades';
 
   /// The games on the hub: the playable ones, then the next ones coming.
   static const games = [
@@ -101,6 +102,7 @@ abstract final class GameCatalog {
       name: 'Dumb Charades',
       tagline: 'Act out Malayalam movie titles before time runs out.',
       devices: GameDevices.onePhone,
+      route: dumbCharadesRoute,
     ),
   ];
 

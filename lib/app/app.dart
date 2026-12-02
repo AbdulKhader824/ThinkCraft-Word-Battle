@@ -6,6 +6,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../core/constants/app_constants.dart';
 import '../core/theme/app_theme.dart';
 import '../models/room.dart';
+import '../services/charades_providers.dart';
 import '../services/drawing/drawing_providers.dart';
 import '../services/game_providers.dart';
 import '../services/impostor/impostor_providers.dart';
@@ -47,6 +48,11 @@ class ThinkCraftApp extends ConsumerWidget {
     });
     // And Pass the Bomb rooms.
     ref.listen(bombRoomProvider, (previous, next) {
+      if ((previous == null) != (next == null)) _keepScreenOn(next != null);
+    });
+    // In Dumb Charades nobody touches the phone while the actor acts, so it
+    // would fall asleep mid-turn.
+    ref.listen(charadesProvider, (previous, next) {
       if ((previous == null) != (next == null)) _keepScreenOn(next != null);
     });
     // A snack bar sits above every screen, so it stays while the app goes

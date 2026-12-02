@@ -1,10 +1,10 @@
 # PlayPals
 
 A Flutter party-game app, "Play together. Anywhere." It opens on a game hub,
-a swipeable shelf of 7 game cards. Word Battle ("Think fast. Find unique
-words."), Guess the Drawing, The Impostor, Most Likely To... and Truth or
-Dare and Pass the Bomb are playable; Dumb Charades shows Coming soon until
-it's built. Eight more ideas wait off the hub in `GameCatalog.later`.
+a swipeable shelf of 7 game cards, all playable: Word Battle ("Think fast.
+Find unique words."), Guess the Drawing, The Impostor, Most Likely To...,
+Truth or Dare, Pass the Bomb and Dumb Charades. Eight more ideas wait off
+the hub in `GameCatalog.later`.
 `docs/games.md` tracks every game's status; keep it up to date. The audience is ages 7-16, and it should also
 be fun for adults. The full Word Battle briefs are in `docs/spec.md`.
 
@@ -55,6 +55,7 @@ lib/
     most_likely/      Most Likely To...'s screens
     truth_or_dare/    Truth or Dare's screens (one phone)
     pass_the_bomb/    Pass the Bomb's screens
+    dumb_charades/    Dumb Charades' screens (one phone)
   models/             plain immutable data classes
   services/
     rules/            pure Dart rules and scoring
@@ -213,7 +214,7 @@ These settle conflicts and gaps in the briefs.
 | Categories | 15: Animal, Bird, Place, Person Name, Celebrity, Movie, Cartoon, Food, Vegetable, Flower, Thing, Vehicle, Sport, Game and Brand, in that order everywhere. Create Room starts with four picked (`Category.startingPicks`: Animal, Bird, Place, Person Name); the standard game, used when a room doesn't say (such as a practice bot host's), is the classic six (`Category.defaults`: Animal, Place, Person Name, Movie, Food, Brand); the rest are picked on Create Room, two to a row. Names travel between phones, so they never change. With more than 7 in a room, the answer screen's step row scrolls and follows the current step. Related categories (Animal and Bird, Person Name and Celebrity, Movie and Cartoon, Food and Vegetable, Sport and Game, Brand and Vehicle) are never used for a bot's deliberately wrong answer. The bots' words for the newer nine are in `lib/services/word_bank_more.dart`; a few letters have none (a vegetable with X), and a bot leaves those blank |
 | Room settings | The host picks 1, 3, 5 or 10 rounds (default 3), a 30, 60 or 90 second timer (default 90) and any of the categories (at least 1, default Animal, Bird, Place and Person Name) on Create Room; `GameSettings` validates them |
 | Sound effects | Original tones made by `tool/generate_sounds.py`; on by default with a switch in Settings; they mix with other audio instead of pausing it; votes and Lock In play their own sound instead of the button pop; a card flick plays as each game slides into the middle of the hub |
-| Background music | Original looping tunes made by `tool/generate_music.py` (OGG, in `assets/music/`): one for the hub and menus, and one for each game with its own feel (Word Battle quick, Guess the Drawing dreamy, The Impostor sneaky, Most Likely To... a game show, Truth or Dare drums, Pass the Bomb hurried ticking). Rewriting a file gives it a new random OGG stream number, so restore tunes that didn't change rather than committing them. A game's tune starts with its lobby (Truth or Dare: its play screen) and lasts to its results; everywhere else, including a game's start, Create and Join screens, has the menu tune. Quiet (35% volume) and mixed with other audio, paused while the app is in the background. A Music switch in Settings (on by default, `PlayerProfile.musicOn`) works straight away. `BackgroundMusic` in `app.dart` picks the tune with `musicForRoute`; tests use `FakeMusicPlayer` |
+| Background music | Original looping tunes made by `tool/generate_music.py` (OGG, in `assets/music/`): one for the hub and menus, and one for each game with its own feel (Word Battle quick, Guess the Drawing dreamy, The Impostor sneaky, Most Likely To... a game show, Truth or Dare drums, Pass the Bomb hurried ticking, Dumb Charades a bouncy mime show with festival drum fills). Rewriting a file gives it a new random OGG stream number, so restore tunes that didn't change rather than committing them. A game's tune starts with its lobby (Truth or Dare and Dumb Charades: their play screen) and lasts to its results; everywhere else, including a game's start, Create and Join screens, has the menu tune. Quiet (35% volume) and mixed with other audio, paused while the app is in the background. A Music switch in Settings (on by default, `PlayerProfile.musicOn`) works straight away. `BackgroundMusic` in `app.dart` picks the tune with `musicForRoute`; tests use `FakeMusicPlayer` |
 | Shorter timers | Bot answer times scale with the timer, and the ring turns yellow at a third and red at a ninth of the time left |
 | Joined rooms | Guests play by the host's settings; the practice bot host uses the standard 3 rounds and all categories |
 | Between rounds | Results shows Next Round, or New Game after the final round; New Game keeps players and settings but clears scores and letters |
@@ -348,6 +349,26 @@ host's included; `roomFor(playerId)` gives the puzzle only to the holder.
 | Away and leaving | A holder who drops or leaves passes the bomb on, no point. A guest who drops can rejoin. Fewer than 2 players in the room closes it, as does the host leaving; fewer than 2 still in ends the game |
 | Results | The last one standing wins (players still in when a game ends early share 1st); then the order out, last out highest. Each player's passes, and the Quickest thinker (most puzzles solved, ties share). Confetti for the winner, New Game (host only) and Return Home. No rounds or Next Round |
 | Sound and music | A cartoon "poof" (`GameSound.boom`) when it goes off, a ding for solving, a boop for a wrong answer, and its own hurried tune |
+
+## Dumb Charades
+
+One phone passed between two teams, like Truth or Dare: `CharadesGame` in
+`lib/models/charades_game.dart`, `CharadesRules` in `lib/services/rules/`
+(every move returns a new game), the movies in `CharadesMovies`
+(`lib/services/charades_movies.dart`) and `charadesProvider`
+(`lib/services/charades_providers.dart`); `charadesRandomProvider` can be
+seeded. The screen stays on while a game is open, because nobody touches
+the phone while the actor acts.
+
+| Situation | Decision |
+| --- | --- |
+| Players | 4-16 names on the teams screen (the saved name is filled in), split into Team Mango 🥭 and Team Coconut 🥥, at least 2 in each. New names join the smaller team; tap a name to move them; Shuffle teams splits everyone evenly at random |
+| Settings | 2, 3 or 5 rounds (default 3; each round both teams act once), 60, 90 or 120 seconds to act (default 90), and movies: Mix (default), Old favourites (before 2008) or New hits (2008 on) |
+| Turns | The first team is random and goes first every round. In a team, whoever has acted least goes next, so everyone acts in turn |
+| A turn | Hand over ("Pass the phone to Riya", movie hidden) → the actor looks: the movie and its word count, with up to 2 swaps for a movie they don't know; the clock hasn't started → Start acting!: the clock runs, the movie is hidden (hold the card to see it again), ticking for the last 10 seconds → Got it!, Give up or time's up → the movie and the points |
+| Points | Got it! in the first third of the time: 3, the second third: 2, the last: 1. Give up or time's up: 0. Points go to the team and count for the actor |
+| Movies | About 190 Malayalam titles in English letters, well-known and family-friendly: no titles or films about crime, violence, horror, drinking or grown-up themes, kept free of anything `soundsRude` catches. They don't repeat until an era runs out |
+| End | After the last turn, or End game (asks first; a turn being acted doesn't count). The team with the most points wins (ties share; nobody if no points), Best Actor (most points won while acting, ties share), each team's players with turns and points, confetti for a winner, Play Again (same teams and settings) and Return Home |
 
 ## Phase status
 

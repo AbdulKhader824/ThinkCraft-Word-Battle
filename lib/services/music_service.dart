@@ -13,7 +13,8 @@ enum GameMusic {
   theImpostor('the_impostor'),
   mostLikelyTo('most_likely_to'),
   truthOrDare('truth_or_dare'),
-  passTheBomb('pass_the_bomb');
+  passTheBomb('pass_the_bomb'),
+  dumbCharades('dumb_charades');
 
   const GameMusic(this.file);
 

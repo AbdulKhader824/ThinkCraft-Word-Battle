@@ -441,6 +441,23 @@ TUNES = {
                "hat": list(range(16))},
         drum_gain={**DRUM_GAIN, "hat": 0.12},
         mix={"lead": 0.5, "bass": 0.38, "arp": 0.1, "drums": 0.5}),
+    # Dumb Charades: a bouncy, tiptoeing mime show, with drum fills like a
+    # festival beat.
+    "dumb_charades": dict(
+        seed=83, bpm=108, root=62, scale=MAJOR, progression=[0, 3, 0, 4],
+        lead=pluck, lead_range=(66, 83),
+        rhythms=[
+            [(0, 2), (3, 1), (4, 2), (8, 2), (11, 1), (12, 4)],
+            [(0, 1), (2, 1), (4, 2), (6, 2), (8, 4), (14, 2)],
+            [(0, 3), (3, 1), (6, 2), (8, 1), (10, 1), (12, 4)],
+            [(0, 2), (2, 2), (4, 4), (8, 8)],
+        ],
+        bass=[(0, 2, "r"), (4, 2, "f"), (8, 2, "r"), (12, 2, "f")],
+        pad=False, arp=(marimba, [2, 6, 10, 14]), swing=0.16, fill=True,
+        drums={"kick": [0, 8], "clap": [4, 12],
+               "shaker": list(range(0, 16, 2))},
+        drum_gain=DRUM_GAIN,
+        mix={"lead": 0.42, "bass": 0.4, "arp": 0.12, "drums": 0.5}),
 }
 
 
