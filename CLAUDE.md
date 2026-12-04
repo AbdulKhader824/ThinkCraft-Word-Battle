@@ -8,8 +8,10 @@ the hub in `GameCatalog.later`.
 `docs/games.md` tracks every game's status; keep it up to date. The audience is ages 7-16, and it should also
 be fun for adults. The full Word Battle briefs are in `docs/spec.md`.
 
-The project folder, Dart package (`thinkcraft_word_battle`) and Android
-application id keep their old names, so installs update in place.
+The project folder and Dart package keep the old name
+(`thinkcraft_word_battle`). The Android application id is
+`com.thinkcraft.playpals`, changed before the Play Store; it can never
+change once published.
 
 ## Working rules
 

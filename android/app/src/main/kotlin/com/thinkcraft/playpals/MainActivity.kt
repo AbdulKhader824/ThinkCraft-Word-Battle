@@ -1,4 +1,4 @@
-package com.thinkcraft.thinkcraft_word_battle
+package com.thinkcraft.playpals
 
 import android.content.Context
 import android.net.wifi.WifiManager
