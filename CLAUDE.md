@@ -413,8 +413,19 @@ dart run flutter_launcher_icons
 dart run flutter_native_splash:create
 ```
 
-The release APK is signed with the debug key, which is fine for installing
-on test phones but not for the Play Store. Phase 5 needs a real upload key.
+Release builds are signed with the Play Store upload key when
+`android/key.properties` exists (git ignores it; it points to the key in
+`D:\MyPersonalProjects\PlayPals-signing\`, kept outside the project and
+never committed). Without it they fall back to the debug key. For the
+Play Store, build the bundle with `flutter build appbundle --release`
+(`build/app/outputs/bundle/release/app-release.aab`), and raise the
+build number after `+` in `pubspec.yaml` for every upload.
+
+Store listing text and the form answers are in `docs/store-listing.md`,
+and the privacy policy in `docs/privacy-policy.md`; keep both true when
+the app changes what it stores or sends. The store images are in
+`docs/store/`, rendered from the real screens by
+`flutter test tool/store_screenshots_test.dart` (no emulator needed).
 
 `Medium_Phone_API_35` is the default emulator, because the Pixel 9 one uses
 about 7.5 GB of RAM. Start it on the graphics card with a cold boot.

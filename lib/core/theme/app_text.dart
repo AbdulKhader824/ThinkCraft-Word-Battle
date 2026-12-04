@@ -20,6 +20,9 @@ abstract final class AppText {
   }) {
     return TextStyle(
       fontFamily: family,
+      // Android's own emoji font; phones without it fall back as usual.
+      // Also lets the store screenshot renderer draw emoji.
+      fontFamilyFallback: const ['Noto Color Emoji'],
       fontSize: size,
       fontWeight: FontWeight.values[(weight ~/ 100) - 1],
       fontVariations: [FontVariation('wght', weight.toDouble())],
