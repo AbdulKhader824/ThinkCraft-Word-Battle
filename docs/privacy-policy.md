@@ -68,4 +68,4 @@ date.
 
 ## Contact
 
-Questions about privacy: CONTACT_EMAIL
+Questions about privacy: thinkcraftworld@gmail.com

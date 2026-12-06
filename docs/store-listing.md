@@ -63,7 +63,7 @@ Gather your pals and play!
 
 ## Contact details
 
-- Email: CONTACT_EMAIL (required, shown on the store)
+- Email: thinkcraftworld@gmail.com (required, shown on the store)
 - Privacy policy URL: PRIVACY_POLICY_URL
 
 ## Notes for the Play Console forms
