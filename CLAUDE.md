@@ -422,7 +422,10 @@ Play Store, build the bundle with `flutter build appbundle --release`
 build number after `+` in `pubspec.yaml` for every upload.
 
 Store listing text and the form answers are in `docs/store-listing.md`,
-and the privacy policy in `docs/privacy-policy.md`; keep both true when
+and the privacy policy in `docs/privacy-policy.md`, published from the
+separate public repo `playpals-privacy` (`D:\MyPersonalProjects\playpals-privacy`,
+GitHub Pages: https://abdulkhader824.github.io/playpals-privacy/), so copy
+any change there as `index.md` and push it; keep both true when
 the app changes what it stores or sends. The store images are in
 `docs/store/`, rendered from the real screens by
 `flutter test tool/store_screenshots_test.dart` (no emulator needed).

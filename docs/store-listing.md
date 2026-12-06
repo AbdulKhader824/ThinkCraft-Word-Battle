@@ -64,7 +64,7 @@ Gather your pals and play!
 ## Contact details
 
 - Email: thinkcraftworld@gmail.com (required, shown on the store)
-- Privacy policy URL: PRIVACY_POLICY_URL
+- Privacy policy URL: https://abdulkhader824.github.io/playpals-privacy/
 
 ## Notes for the Play Console forms
 
