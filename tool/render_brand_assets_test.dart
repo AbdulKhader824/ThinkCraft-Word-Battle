@@ -13,34 +13,35 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'icon_background.dart';
+
 const _logo = 'assets/images/logo.svg';
 const _out = 'assets/branding';
-const _navy = Color(0xFF1B2A5B);
 
 Future<void> _render({
   required String file,
   required int size,
-  required double logoWidth,
-  Color? background,
+  double logoWidth = 0,
+  bool background = false,
 }) async {
   final svg = File(_logo).readAsStringSync();
   final logo = await vg.loadPicture(SvgStringLoader(svg), null);
 
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
-  if (background != null) {
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, size.toDouble(), size.toDouble()),
-      Paint()..color = background,
-    );
+  if (background) {
+    paintIconBackground(canvas, size.toDouble());
   }
 
-  final scale = logoWidth / logo.size.width;
-  final logoHeight = logo.size.height * scale;
-  canvas
-    ..translate((size - logoWidth) / 2, (size - logoHeight) / 2)
-    ..scale(scale)
-    ..drawPicture(logo.picture);
+  // A logo width of 0 draws the background alone.
+  if (logoWidth > 0) {
+    final scale = logoWidth / logo.size.width;
+    final logoHeight = logo.size.height * scale;
+    canvas
+      ..translate((size - logoWidth) / 2, (size - logoHeight) / 2)
+      ..scale(scale)
+      ..drawPicture(logo.picture);
+  }
 
   final image = await recorder.endRecording().toImage(size, size);
   final png = await image.toByteData(format: ui.ImageByteFormat.png);
@@ -53,13 +54,15 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('render brand PNGs', () async {
-    // Older launchers: the whole square is shown, on navy.
+    // Older launchers: the whole square is shown, on the sunburst.
     await _render(
       file: 'icon.png',
       size: 1024,
       logoWidth: 760,
-      background: _navy,
+      background: true,
     );
+    // Adaptive icons' background layer: the sunburst alone.
+    await _render(file: 'icon_background.png', size: 1024, background: true);
     // Adaptive icons: the launcher crops to a shape and may show only the
     // central 66 of 108 units. flutter_launcher_icons then adds a 16% inset,
     // so 700 becomes about 476, whose corners stay inside that safe circle.

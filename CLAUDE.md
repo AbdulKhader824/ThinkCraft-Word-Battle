@@ -160,7 +160,8 @@ The bundled fonts are variable fonts, so a weight must be set through
 reliably change how heavy the text looks.
 
 Logo: two smiling tile pals, coral and mint, high-fiving under a star
-(`assets/images/logo.svg`). It is the app icon, the splash and the start of
+(`assets/images/logo.svg`). It is the app icon (on a yellow sunburst,
+`tool/icon_background.dart`, so its navy outlines show), the splash and the start of
 the in-app splash, where "PlayPals" sits below it as a `RainbowTitle`.
 
 Characters: Tilo is the mascot, a round mint letter tile with a face. The

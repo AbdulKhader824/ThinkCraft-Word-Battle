@@ -17,7 +17,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:thinkcraft_word_battle/app/app.dart';
 import 'package:thinkcraft_word_battle/app/router.dart';
-import 'package:thinkcraft_word_battle/core/theme/app_colors.dart';
 import 'package:thinkcraft_word_battle/core/theme/app_text.dart';
 import 'package:thinkcraft_word_battle/core/widgets/game_screen.dart';
 import 'package:thinkcraft_word_battle/core/widgets/title_3d.dart';
@@ -25,6 +24,7 @@ import 'package:thinkcraft_word_battle/services/rules/game_rules.dart';
 
 import '../test/fakes.dart';
 import '../test/helpers.dart';
+import 'icon_background.dart';
 
 const _out = 'docs/store';
 
@@ -104,13 +104,10 @@ void main() {
     final svg = File('assets/images/logo.svg').readAsStringSync();
     final logo = await vg.loadPicture(SvgStringLoader(svg), null);
     const size = 512.0;
-    const logoWidth = 380.0;
+    const logoWidth = 400.0;
     final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder)
-      ..drawRect(
-        const Rect.fromLTWH(0, 0, size, size),
-        Paint()..color = AppColors.navy,
-      );
+    final canvas = Canvas(recorder);
+    paintIconBackground(canvas, size);
     final scale = logoWidth / logo.size.width;
     final logoHeight = logo.size.height * scale;
     canvas
