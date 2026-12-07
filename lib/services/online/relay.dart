@@ -104,8 +104,9 @@ class RelayServer implements NearbyServer {
   /// The free relay host shuts a server down after 15 minutes without a
   /// new web request, and messages on an open connection don't count, so
   /// a long game was cut off. While the room is open, the host's phone
-  /// sends a web request this often to keep it awake.
-  static const keepAwakeEvery = Duration(minutes: 5);
+  /// sends a web request this often to keep it awake: 7 chances in every
+  /// 15 minutes, so a few lost to patchy mobile data don't matter.
+  static const keepAwakeEvery = Duration(minutes: 2);
 
   /// Opens a room on the relay. Throws [RelayRefused], whose
   /// [RelayRefused.codeTaken] means trying again with another code.

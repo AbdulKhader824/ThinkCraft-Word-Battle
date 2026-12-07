@@ -105,7 +105,7 @@ side to close too, so `IoRelaySocket` treats the end of its messages as
 the end of the connection. The free relay host (Render) shuts the server
 down after 15 minutes without a new web request, and WebSocket messages
 don't count, so while a phone hosts an online room, `RelayServer` sends
-the relay a plain `GET /` every 5 minutes (`wakeRelay`) to keep it awake.
+the relay a plain `GET /` every 2 minutes (`wakeRelay`) to keep it awake.
 
 ## Design system
 
