@@ -102,7 +102,10 @@ taken) and makes guests' connectors; each game's App service takes it as
 (`test/memory_relay.dart`); `relay_live_test.dart` runs against a real
 relay when `RELAY_URL` is set. A Dart WebSocket's `done` waits for this
 side to close too, so `IoRelaySocket` treats the end of its messages as
-the end of the connection.
+the end of the connection. The free relay host (Render) shuts the server
+down after 15 minutes without a new web request, and WebSocket messages
+don't count, so while a phone hosts an online room, `RelayServer` sends
+the relay a plain `GET /` every 5 minutes (`wakeRelay`) to keep it awake.
 
 ## Design system
 

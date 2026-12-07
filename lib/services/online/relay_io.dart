@@ -9,6 +9,19 @@ import 'relay.dart';
 Future<RelaySocket> openRelaySocket(Uri uri) async =>
     IoRelaySocket(await WebSocket.connect(uri.toString()));
 
+/// Asks the relay for its front page, which counts as activity, so the
+/// free host doesn't shut it down mid-game.
+Future<void> wakeRelay(Uri uri) async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 30);
+  try {
+    final request = await client.getUrl(uri);
+    final response = await request.close();
+    await response.drain<void>();
+  } finally {
+    client.close(force: true);
+  }
+}
+
 /// A [RelaySocket] over a real WebSocket.
 class IoRelaySocket implements RelaySocket {
   IoRelaySocket(this._socket) {

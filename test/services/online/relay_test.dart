@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -165,6 +166,45 @@ void main() {
         throwsA(isA<RelayRefused>().having((r) => r.codeTaken, 'taken', true)),
       );
     });
+  });
+
+  test('the host keeps the relay awake until the room closes', () async {
+    final woken = <Uri>[];
+    final server = await RelayServer.open(
+      openSocket: relay.open,
+      relay: _relayUri,
+      code: _code,
+      game: _game,
+      wake: (uri) async => woken.add(uri),
+      wakeEvery: const Duration(milliseconds: 20),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 70));
+    expect(woken.length, greaterThanOrEqualTo(2));
+    expect(woken.first.toString(), 'https://relay.example/');
+
+    await server.close();
+    final count = woken.length;
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(woken.length, count);
+  });
+
+  test('a failed wake-up request is ignored', () async {
+    var tries = 0;
+    final server = await RelayServer.open(
+      openSocket: relay.open,
+      relay: _relayUri,
+      code: _code,
+      game: _game,
+      wake: (_) async {
+        tries++;
+        throw const SocketException('offline');
+      },
+      wakeEvery: const Duration(milliseconds: 20),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(tries, greaterThanOrEqualTo(1));
+    expect(server.isConnected, isTrue);
+    await server.close();
   });
 
   group('the host phone loses its connection', () {

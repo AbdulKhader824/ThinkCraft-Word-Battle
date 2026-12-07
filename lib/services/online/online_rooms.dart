@@ -15,10 +15,17 @@ const relayAddress = String.fromEnvironment(
 
 /// Opens and joins online rooms through the relay, for every game.
 class OnlineRooms {
-  OnlineRooms({required this.openSocket, required this.relay, Random? random})
-    : _random = random ?? Random.secure();
+  OnlineRooms({
+    required this.openSocket,
+    required this.relay,
+    this.wake,
+    Random? random,
+  }) : _random = random ?? Random.secure();
 
   final RelayOpener openSocket;
+
+  /// Keeps the relay awake while this phone hosts a room.
+  final RelayWaker? wake;
   final Uri relay;
   final Random _random;
 
@@ -33,6 +40,7 @@ class OnlineRooms {
           relay: relay,
           code: _newCode(),
           game: game,
+          wake: wake,
         );
       } on RelayRefused catch (refusal) {
         // Someone else has that code: pick another.

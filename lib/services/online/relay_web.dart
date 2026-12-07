@@ -5,3 +5,5 @@ import 'relay.dart';
 Future<RelaySocket> openRelaySocket(Uri uri) {
   throw UnsupportedError('Online rooms need the phone app.');
 }
+
+Future<void> wakeRelay(Uri uri) async {}

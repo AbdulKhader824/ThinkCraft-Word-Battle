@@ -24,6 +24,7 @@ final onlineRoomsProvider = Provider<OnlineRooms>((ref) {
   return OnlineRooms(
     openSocket: openRelaySocket,
     relay: Uri.parse(relayAddress),
+    wake: wakeRelay,
   );
 });
 

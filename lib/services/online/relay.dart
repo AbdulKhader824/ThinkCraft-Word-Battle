@@ -32,6 +32,10 @@ abstract interface class RelaySocket {
 /// `relay_platform.dart`; tests use a pretend relay.
 typedef RelayOpener = Future<RelaySocket> Function(Uri uri);
 
+/// Sends the relay a plain web request (`GET /`). Phones use `wakeRelay`
+/// from `relay_platform.dart`; tests count the calls.
+typedef RelayWaker = Future<void> Function(Uri uri);
+
 /// The relay's close codes, as in `server/README.md`.
 abstract final class RelayCode {
   static const normal = 1000;
@@ -89,11 +93,19 @@ class RelayServer implements NearbyServer {
     required this.game,
     required this.resumeTries,
     required this.resumeGap,
+    required this._wake,
+    required this._wakeEvery,
   });
 
   /// A free relay server sleeps when nobody is playing, and takes up to a
   /// minute to wake, so the first room waits that long.
   static const openTimeout = Duration(seconds: 75);
+
+  /// The free relay host shuts a server down after 15 minutes without a
+  /// new web request, and messages on an open connection don't count, so
+  /// a long game was cut off. While the room is open, the host's phone
+  /// sends a web request this often to keep it awake.
+  static const keepAwakeEvery = Duration(minutes: 5);
 
   /// Opens a room on the relay. Throws [RelayRefused], whose
   /// [RelayRefused.codeTaken] means trying again with another code.
@@ -105,6 +117,8 @@ class RelayServer implements NearbyServer {
     Duration timeout = openTimeout,
     int resumeTries = 8,
     Duration resumeGap = const Duration(seconds: 2),
+    RelayWaker? wake,
+    Duration wakeEvery = keepAwakeEvery,
   }) async {
     final server = RelayServer._(
       openSocket: openSocket,
@@ -113,8 +127,11 @@ class RelayServer implements NearbyServer {
       game: game,
       resumeTries: resumeTries,
       resumeGap: resumeGap,
+      wake: wake,
+      wakeEvery: wakeEvery,
     );
     await server._connect(timeout: timeout);
+    server._keepAwake();
     return server;
   }
 
@@ -131,6 +148,9 @@ class RelayServer implements NearbyServer {
   final _links = StreamController<NearbyLink>.broadcast();
   final _guests = <int, _HostSideLink>{};
   final _lost = Completer<void>();
+  final RelayWaker? _wake;
+  final Duration _wakeEvery;
+  Timer? _wakeTimer;
   RelaySocket? _socket;
   String? _key;
   bool _closed = false;
@@ -248,11 +268,26 @@ class RelayServer implements NearbyServer {
     if (!_closed) await _shutDown(lost: true);
   }
 
+  void _keepAwake() {
+    final wake = _wake;
+    if (wake == null) return;
+    // The same server over plain web: wss:// becomes https://.
+    final page = relay.replace(
+      scheme: relay.scheme == 'wss' ? 'https' : 'http',
+      path: '/',
+    );
+    _wakeTimer = Timer.periodic(_wakeEvery, (_) {
+      // A missed one doesn't matter: the next is only minutes away.
+      unawaited(wake(page).then((_) {}, onError: (Object _) {}));
+    });
+  }
+
   void _send(String frame) => _socket?.send(frame);
 
   Future<void> _shutDown({required bool lost}) async {
     if (_closed) return;
     _closed = true;
+    _wakeTimer?.cancel();
     final socket = _socket;
     _socket = null;
     for (final guest in _guests.values.toList()) {
