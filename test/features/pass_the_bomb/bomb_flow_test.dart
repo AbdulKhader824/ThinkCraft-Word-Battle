@@ -115,7 +115,7 @@ void main() {
     expect(buttonLabelled('Create Room'), findsOneWidget);
     expect(buttonLabelled('Join Room'), findsOneWidget);
     await tapAndSettle(tester, buttonLabelled('How to Play'));
-    expect(find.text('3. Solve to pass'), findsOneWidget);
+    expect(find.text('Solve a puzzle to pass it'), findsOneWidget);
   });
 
   testWidgets('Create Room asks players, lives and puzzles', (tester) async {

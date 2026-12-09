@@ -37,7 +37,7 @@ void main() {
     expect(find.text('Truth or Dare'), findsOneWidget);
     expect(buttonLabelled('Play'), findsOneWidget);
     await tapAndSettle(tester, buttonLabelled('How to Play'));
-    expect(find.text('4. Done or Skip'), findsOneWidget);
+    expect(find.text('Do it, or skip it'), findsOneWidget);
   });
 
   testWidgets('players are added and removed; Start needs two', (tester) async {

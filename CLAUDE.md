@@ -161,7 +161,11 @@ the buttons pinned at the bottom (How to Play last), and between them the
 game's card picture, which grows to fill the room, its tagline and quick
 fact chips (`GameFact`, such as "3-8 players"). Every titled `GameScreen`
 keeps its title row at the top, and a `bottom` (such as Create Room) stays
-pinned below the scrolling part. To replace the pictures, run
+pinned below the scrolling part. Every game's How to Play is a `RulesScreen`
+(`lib/core/widgets/rules_screen.dart`): the game as numbered picture steps
+joined by arrows, each a few words (`RuleStep`), a points chart
+(`RuleScore`), and the full rules in words folded under Full rules
+(`RuleDetail`), because most players never read sentences. To replace the pictures, run
 `py -3 tool/import_game_pictures.py "<folder of PNGs>"`; files are named like
 `01_word_battle.png`, and the number is dropped.
 

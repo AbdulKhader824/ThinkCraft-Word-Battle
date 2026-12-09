@@ -52,7 +52,7 @@ void main() {
       findsOneWidget,
     );
     await tapAndSettle(tester, buttonLabelled('How to Play'));
-    expect(find.text('3. Act it out'), findsOneWidget);
+    expect(find.text('Act it out. No talking!'), findsOneWidget);
   });
 
   testWidgets('players join the smaller team, can switch, and Start needs '

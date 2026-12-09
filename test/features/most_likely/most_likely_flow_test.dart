@@ -120,7 +120,7 @@ void main() {
     expect(buttonLabelled('Join Room'), findsOneWidget);
 
     await tapAndSettle(tester, buttonLabelled('How to Play'));
-    expect(find.text('3. Vote in secret'), findsOneWidget);
+    expect(find.text('Vote in secret'), findsOneWidget);
   });
 
   testWidgets('Create Room asks players, questions and topics', (tester) async {
