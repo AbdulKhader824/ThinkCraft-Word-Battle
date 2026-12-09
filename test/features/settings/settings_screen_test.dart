@@ -84,6 +84,21 @@ void main() {
     }
   });
 
+  testWidgets('characters sit three to a row, the last two centred', (
+    tester,
+  ) async {
+    await _openSettings(tester);
+
+    Offset at(int index) =>
+        tester.getCenter(find.byKey(ValueKey('avatar-$index')));
+    expect(at(1).dy, at(0).dy);
+    expect(at(2).dy, at(0).dy);
+    expect(at(3).dy, greaterThan(at(0).dy));
+    expect(at(6).dy, greaterThan(at(3).dy));
+    // The last row's two sit either side of the middle character above.
+    expect((at(6).dx + at(7).dx) / 2, moreOrLessEquals(at(4).dx));
+  });
+
   testWidgets('the saved name fills in Create Room', (tester) async {
     await pumpGame(
       tester,

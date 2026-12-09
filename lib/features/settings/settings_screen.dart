@@ -106,21 +106,41 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 children: [
                   Text('Your character', style: AppText.label),
                   const SizedBox(height: AppSpacing.sm),
-                  Wrap(
-                    spacing: AppSpacing.xs,
-                    runSpacing: AppSpacing.xs,
-                    children: [
-                      for (
-                        var index = 0;
-                        index < PlayerProfile.avatarCount;
-                        index++
-                      )
-                        _AvatarChoice(
-                          index: index,
-                          selected: index == _avatarIndex,
-                          onTap: () => setState(() => _avatarIndex = index),
-                        ),
-                    ],
+                  // Three to a row, each a third of the card, so the rows
+                  // fill it; the last row's two sit in the middle.
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      const perRow = 3;
+                      final width =
+                          (constraints.maxWidth -
+                              AppSpacing.xs * (perRow - 1)) /
+                          perRow;
+                      return Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: AppSpacing.xs,
+                        runSpacing: AppSpacing.xs,
+                        children: [
+                          for (
+                            var index = 0;
+                            index < PlayerProfile.avatarCount;
+                            index++
+                          )
+                            SizedBox(
+                              width: width,
+                              child: Center(
+                                child: _AvatarChoice(
+                                  index: index,
+                                  // The ring and its gap take 16.
+                                  size: (width - 16).clamp(56, 120),
+                                  selected: index == _avatarIndex,
+                                  onTap: () =>
+                                      setState(() => _avatarIndex = index),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
                   ),
                 ],
               ),
@@ -202,11 +222,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 class _AvatarChoice extends StatelessWidget {
   const _AvatarChoice({
     required this.index,
+    required this.size,
     required this.selected,
     required this.onTap,
   });
 
   final int index;
+  final double size;
   final bool selected;
   final VoidCallback onTap;
 
@@ -236,7 +258,7 @@ class _AvatarChoice extends StatelessWidget {
               width: 4,
             ),
           ),
-          child: PlayerAvatar(index: index, size: 60),
+          child: PlayerAvatar(index: index, size: size),
         ),
       ),
     );
