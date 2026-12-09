@@ -37,6 +37,14 @@ abstract interface class SoundPlayer {
 
 /// Plays through audioplayers, with each sound loaded once and kept ready
 /// so taps sound instantly.
+///
+/// Each sound has a small fixed set of players, used in turn so quick
+/// repeats can overlap. audioplayers' own AudioPool isn't used: for these
+/// quick sounds Android never says a sound has finished, so the pool made
+/// a new player for every play and never freed one, and each kept asking
+/// for its position on every frame, which slowed the whole app down the
+/// longer it was played. Nothing here needs a position, so it's switched
+/// off ([quietPlayer]).
 class AudioSoundPlayer implements SoundPlayer {
   AudioSoundPlayer() {
     // Play alongside music or other apps, rather than pausing them.
@@ -47,7 +55,7 @@ class AudioSoundPlayer implements SoundPlayer {
     // Load every sound straight away. Loading on first use meant the first
     // play of each sound, such as the first swipe in the hub, was silent.
     for (final sound in GameSound.values) {
-      _pool(sound);
+      _voices(sound);
     }
   }
 
@@ -55,26 +63,24 @@ class AudioSoundPlayer implements SoundPlayer {
   static const _maxOverlap = 3;
 
   late final AudioContext _context;
-  final _pools = <GameSound, Future<AudioPool>>{};
+  final _sounds = <GameSound, List<_Voice>>{};
+  final _next = <GameSound, int>{};
 
-  Future<AudioPool> _pool(GameSound sound) {
-    return _pools.putIfAbsent(sound, () {
-      final pool = AudioPool.create(
-        source: AssetSource(sound.asset),
-        maxPlayers: _maxOverlap,
-        playerMode: PlayerMode.lowLatency,
-        audioContext: _context,
-      );
-      // A sound that fails to load is reported when it's played instead.
-      pool.ignore();
-      return pool;
-    });
+  List<_Voice> _voices(GameSound sound) {
+    return _sounds.putIfAbsent(
+      sound,
+      () => [
+        for (var i = 0; i < _maxOverlap; i++) _Voice(sound, _context, _quietly),
+      ],
+    );
   }
 
   @override
   void play(GameSound sound) {
-    final pool = _pool(sound);
-    unawaited(_quietly(() async => (await pool).start()));
+    final voices = _voices(sound);
+    final index = _next[sound] ?? 0;
+    _next[sound] = (index + 1) % voices.length;
+    voices[index].play();
   }
 
   /// A sound that fails to play, such as before a web page has been
@@ -89,10 +95,51 @@ class AudioSoundPlayer implements SoundPlayer {
 
   @override
   void dispose() {
-    for (final pool in _pools.values) {
-      unawaited(_quietly(() async => (await pool).dispose()));
+    for (final voices in _sounds.values) {
+      for (final voice in voices) {
+        voice.dispose();
+      }
     }
-    _pools.clear();
+    _sounds.clear();
+  }
+}
+
+/// An audioplayers player that never tracks its position. By default every
+/// player asks the phone where it is up to on every frame while it plays,
+/// which also keeps the app drawing frames non-stop. Nothing here shows a
+/// position, so that's switched off.
+AudioPlayer quietPlayer({String? playerId}) {
+  return AudioPlayer(playerId: playerId)..positionUpdater = null;
+}
+
+/// One player of one sound, loaded once and replayed. Its steps run one
+/// after another, so a quick replay waits for the last to be set up.
+class _Voice {
+  _Voice(GameSound sound, AudioContext context, this._quietly) {
+    _run(() async {
+      await _player.setPlayerMode(PlayerMode.lowLatency);
+      await _player.setAudioContext(context);
+      await _player.setReleaseMode(ReleaseMode.stop);
+      await _player.setSource(AssetSource(sound.asset));
+    });
+  }
+
+  final Future<void> Function(Future<void> Function() action) _quietly;
+  final _player = quietPlayer();
+  Future<void> _queue = Future.value();
+
+  void play() {
+    _run(() async {
+      // From the start, even if this player is still sounding.
+      await _player.stop();
+      await _player.resume();
+    });
+  }
+
+  void dispose() => _run(_player.dispose);
+
+  void _run(Future<void> Function() action) {
+    _queue = _queue.then((_) => _quietly(action));
   }
 }
 

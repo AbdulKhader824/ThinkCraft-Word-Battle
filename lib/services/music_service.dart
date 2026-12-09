@@ -4,6 +4,8 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'sound_service.dart';
+
 /// The background tunes: one for the menus and one for each game. Each is
 /// a looping OGG file in `assets/music/`, made by `tool/generate_music.py`.
 enum GameMusic {
@@ -57,7 +59,8 @@ class AudioMusicPlayer implements MusicPlayer {
 
   static const volume = 0.35;
 
-  final _player = AudioPlayer(playerId: 'music');
+  // No position tracking: see quietPlayer.
+  final _player = quietPlayer(playerId: 'music');
   Future<void> _queue = Future.value();
 
   GameMusic? _wanted;

@@ -418,7 +418,12 @@ To change a sound effect, edit `tool/generate_sounds.py`, then run
 `py -3 tool/generate_sounds.py`. To change a tune, edit `TUNES` in
 `tool/generate_music.py`, then run `py -3 tool/generate_music.py` (it needs
 `py -3 -m pip install soundfile`; numpy and scipy are already here). Screens play sounds through `playSound`
-in `lib/services/sound_service.dart`, which respects the Settings switch.
+in `lib/services/sound_service.dart`, which respects the Settings switch. Every audioplayers player is made
+with `quietPlayer`, which switches off position tracking: by default each
+player asks Android for its position on every frame, and quick sounds never
+report finishing, so the app slowed down the longer it was played. Sound
+effects use a fixed set of 3 players per sound, reused in turn, instead of
+audioplayers' `AudioPool`, which made a new player for every play.
 
 To change the app icon or splash, edit `assets/images/logo.svg`, then run:
 
