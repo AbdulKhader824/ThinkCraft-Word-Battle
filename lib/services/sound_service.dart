@@ -67,12 +67,23 @@ class AudioSoundPlayer implements SoundPlayer {
   final _next = <GameSound, int>{};
 
   List<_Voice> _voices(GameSound sound) {
-    return _sounds.putIfAbsent(
-      sound,
-      () => [
-        for (var i = 0; i < _maxOverlap; i++) _Voice(sound, _context, _quietly),
-      ],
-    );
+    return _sounds.putIfAbsent(sound, () {
+      // One after another: on Android the players of one sound share its
+      // loaded file, and a player set up while the first is still loading
+      // copies an empty sound id and never makes a sound.
+      final voices = <_Voice>[];
+      for (var i = 0; i < _maxOverlap; i++) {
+        voices.add(
+          _Voice(
+            sound,
+            _context,
+            _quietly,
+            after: voices.isEmpty ? null : voices.last.ready,
+          ),
+        );
+      }
+      return voices;
+    });
   }
 
   @override
@@ -113,16 +124,28 @@ AudioPlayer quietPlayer({String? playerId}) {
 }
 
 /// One player of one sound, loaded once and replayed. Its steps run one
-/// after another, so a quick replay waits for the last to be set up.
+/// after another, so a quick replay waits for the last to be set up. It is
+/// set up only once [after] is done, and [ready] says when it is.
 class _Voice {
-  _Voice(GameSound sound, AudioContext context, this._quietly) {
+  _Voice(
+    GameSound sound,
+    AudioContext context,
+    this._quietly, {
+    Future<void>? after,
+  }) {
+    if (after != null) _queue = after;
     _run(() async {
       await _player.setPlayerMode(PlayerMode.lowLatency);
       await _player.setAudioContext(context);
       await _player.setReleaseMode(ReleaseMode.stop);
+      // Waits until the sound has loaded.
       await _player.setSource(AssetSource(sound.asset));
     });
+    ready = _queue;
   }
+
+  /// Done once this player's sound has loaded, or failed to.
+  late final Future<void> ready;
 
   final Future<void> Function(Future<void> Function() action) _quietly;
   final _player = quietPlayer();
