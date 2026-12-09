@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router.dart';
 import '../../core/widgets/game_button.dart';
 import '../../core/widgets/game_start_screen.dart';
+import '../hub/game_catalog.dart';
 
 /// Dumb Charades' own start screen, opened from its card in the hub.
 class CharadesHomeScreen extends StatelessWidget {
@@ -17,7 +18,12 @@ class CharadesHomeScreen extends StatelessWidget {
       title: 'Dumb Charades',
       onBack: () => goBackOrHome(context),
       tagline: tagline,
-      note: 'One phone, two teams, no talking! 4 to 16 players.',
+      picture: GameCatalog.pictureFor(AppRoutes.charades),
+      facts: [
+        const GameFact(Icons.groups_rounded, '4-16 players'),
+        const GameFact(Icons.smartphone_rounded, 'One phone'),
+        const GameFact(Icons.diversity_3_rounded, 'Two teams'),
+      ],
       buttons: [
         GameButton(
           label: 'Play',

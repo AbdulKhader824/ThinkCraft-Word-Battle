@@ -154,7 +154,14 @@ devices and card picture (3:4, `assets/images/games/<id>.webp`). A game
 becomes playable by giving it a `route`. The middle card wears a bobbing
 crown and has two star sparkles (a glow was tried and dropped); side cards shrink,
 fade and turn inward like a fan. All of it follows the swipe, and the crown
-keeps still with reduced motion. To replace the pictures, run
+keeps still with reduced motion. The chosen game's name, tagline and players line keep the
+height of the tallest any game needs, so Play never moves while swiping.
+Each game's start screen is a `GameStartScreen`: the name fixed at the top,
+the buttons pinned at the bottom (How to Play last), and between them the
+game's card picture, which grows to fill the room, its tagline and quick
+fact chips (`GameFact`, such as "3-8 players"). Every titled `GameScreen`
+keeps its title row at the top, and a `bottom` (such as Create Room) stays
+pinned below the scrolling part. To replace the pictures, run
 `py -3 tool/import_game_pictures.py "<folder of PNGs>"`; files are named like
 `01_word_battle.png`, and the number is dropped.
 

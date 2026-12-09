@@ -75,7 +75,9 @@ class GameBackground extends StatelessWidget {
 /// The [title] row stays at the top, so it sits in the same place on every
 /// screen, whatever is below it. A [bottom], such as a form's or start
 /// screen's buttons, stays pinned at the bottom. Between them [child]
-/// scrolls, centred in the space unless [alignTop] is set.
+/// scrolls, centred in the space unless [alignTop] is set. With [scrolls]
+/// off, [child] gets exactly the space between them instead, to fill as it
+/// likes.
 class GameScreen extends StatelessWidget {
   const GameScreen({
     super.key,
@@ -84,6 +86,7 @@ class GameScreen extends StatelessWidget {
     this.onBack,
     this.bottom,
     this.alignTop = false,
+    this.scrolls = true,
   });
 
   final Widget child;
@@ -91,6 +94,7 @@ class GameScreen extends StatelessWidget {
   final VoidCallback? onBack;
   final Widget? bottom;
   final bool alignTop;
+  final bool scrolls;
 
   @override
   Widget build(BuildContext context) {
@@ -111,7 +115,14 @@ class GameScreen extends StatelessWidget {
                 child: _Header(title: title, onBack: onBack),
               ),
             ),
-          Expanded(child: _scrolling()),
+          Expanded(
+            child: scrolls
+                ? _scrolling()
+                : Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Entrance(index: 1, child: child),
+                  ),
+          ),
           if (bottom != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(

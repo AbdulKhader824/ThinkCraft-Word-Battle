@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router.dart';
 import '../../core/widgets/game_button.dart';
 import '../../core/widgets/game_start_screen.dart';
+import '../hub/game_catalog.dart';
 
 /// Most Likely To...'s own start screen, opened from its card in the hub.
 class MostLikelyHomeScreen extends StatelessWidget {
@@ -17,9 +18,12 @@ class MostLikelyHomeScreen extends StatelessWidget {
       title: 'Most Likely To...',
       onBack: () => goBackOrHome(context),
       tagline: tagline,
-      note:
-          'Every player uses their own phone, together on the same '
-          'Wi-Fi or apart online. 3 to 8 players.',
+      picture: GameCatalog.pictureFor(AppRoutes.mostLikely),
+      facts: [
+        const GameFact(Icons.groups_rounded, '3-8 players'),
+        const GameFact(Icons.phone_android_rounded, 'Own phones'),
+        const GameFact(Icons.wifi_rounded, 'Online or Wi-Fi'),
+      ],
       buttons: [
         GameButton(
           label: 'Create Room',

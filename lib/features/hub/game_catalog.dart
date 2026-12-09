@@ -45,6 +45,10 @@ class GameInfo {
 }
 
 abstract final class GameCatalog {
+  /// The card picture of the hub game that opens [route].
+  static String pictureFor(String route) =>
+      games.firstWhere((game) => game.route == route).picture;
+
   static const wordBattleRoute = '/word-battle';
   static const guessTheDrawingRoute = '/guess-the-drawing';
   static const theImpostorRoute = '/the-impostor';

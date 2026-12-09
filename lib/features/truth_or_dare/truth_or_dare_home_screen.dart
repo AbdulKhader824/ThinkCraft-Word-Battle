@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router.dart';
 import '../../core/widgets/game_button.dart';
 import '../../core/widgets/game_start_screen.dart';
+import '../hub/game_catalog.dart';
 
 /// Truth or Dare's own start screen, opened from its card in the hub.
 class TruthOrDareHomeScreen extends StatelessWidget {
@@ -19,7 +20,12 @@ class TruthOrDareHomeScreen extends StatelessWidget {
       title: 'Truth or Dare',
       onBack: () => goBackOrHome(context),
       tagline: tagline,
-      note: 'One phone, passed around the group. 2 to 12 players.',
+      picture: GameCatalog.pictureFor(AppRoutes.truthOrDare),
+      facts: [
+        const GameFact(Icons.groups_rounded, '2-12 players'),
+        const GameFact(Icons.smartphone_rounded, 'One phone'),
+        const GameFact(Icons.sync_rounded, 'Pass it around'),
+      ],
       buttons: [
         GameButton(
           label: 'Play',

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:thinkcraft_word_battle/app/router.dart';
+import 'package:thinkcraft_word_battle/core/widgets/game_button.dart';
 import 'package:thinkcraft_word_battle/features/hub/game_catalog.dart';
 import 'package:thinkcraft_word_battle/services/sound_service.dart';
 
@@ -90,6 +91,43 @@ void main() {
       expect(howTo, howToPlay, reason: game.name);
     }
   });
+
+  for (final (size, textScale) in [
+    (const Size(360, 640), 1.0),
+    (const Size(412, 915), 1.0),
+    (const Size(360, 800), 1.6),
+    (const Size(360, 640), 1.6),
+  ]) {
+    testWidgets('start screens fill the space without a gap '
+        '($size, text $textScale)', (tester) async {
+      for (final game in GameCatalog.games) {
+        await pumpGame(tester, size: size, textScale: textScale);
+        await goToHome(tester);
+        await openRoute(tester, game.route!);
+
+        // The picture grows to fill the room, so the facts sit just above
+        // the buttons, whatever the phone. A layout overflow would fail
+        // the test too.
+        final words = find.byType(Wrap).last;
+        final scroll = tester
+            .state<ScrollableState>(
+              find.ancestor(of: words, matching: find.byType(Scrollable)),
+            )
+            .position;
+        if (size.height < 700 && textScale > 1) {
+          // Too little room for it all: the middle scrolls instead.
+          expect(scroll.maxScrollExtent, greaterThan(0), reason: game.name);
+          continue;
+        }
+        expect(scroll.maxScrollExtent, 0, reason: game.name);
+        final gap =
+            tester.getRect(find.byType(GameButton).first).top -
+            tester.getRect(words).bottom;
+        expect(gap, lessThan(60), reason: game.name);
+        expect(gap, greaterThanOrEqualTo(0), reason: game.name);
+      }
+    });
+  }
 
   testWidgets('swiping goes through the games to Dumb Charades', (
     tester,

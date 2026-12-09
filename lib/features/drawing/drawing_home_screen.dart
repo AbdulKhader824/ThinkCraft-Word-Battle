@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router.dart';
 import '../../core/widgets/game_button.dart';
 import '../../core/widgets/game_start_screen.dart';
+import '../hub/game_catalog.dart';
 
 /// Guess the Drawing's own start screen, opened from its card in the hub.
 class DrawingHomeScreen extends StatelessWidget {
@@ -17,9 +18,12 @@ class DrawingHomeScreen extends StatelessWidget {
       title: 'Guess the Drawing',
       onBack: () => goBackOrHome(context),
       tagline: tagline,
-      note:
-          'Every player uses their own phone, on the same Wi-Fi or '
-          'hotspot.',
+      picture: GameCatalog.pictureFor(AppRoutes.drawing),
+      facts: [
+        const GameFact(Icons.groups_rounded, '2-8 players'),
+        const GameFact(Icons.phone_android_rounded, 'Own phones'),
+        const GameFact(Icons.wifi_rounded, 'Online or Wi-Fi'),
+      ],
       buttons: [
         GameButton(
           label: 'Create Room',
