@@ -100,6 +100,22 @@ void main() {
       expect(find.text('How smart are the bots?'), findsOneWidget);
     });
 
+    testWidgets('the Create Room button is on screen without scrolling', (
+      tester,
+    ) async {
+      await openCreateRoom(tester);
+      final button = tester.getRect(buttonLabelled('Create Room'));
+      expect(button.bottom, lessThanOrEqualTo(800));
+      expect(button.top, greaterThan(600));
+      // The form scrolls under it, and the button stays put.
+      await tester.drag(
+        find.byType(SingleChildScrollView).first,
+        const Offset(0, -400),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getRect(buttonLabelled('Create Room')), button);
+    });
+
     testWidgets('starts on practice, with the practice note', (tester) async {
       await openCreateRoom(tester);
       expect(find.textContaining('Practice:'), findsOneWidget);

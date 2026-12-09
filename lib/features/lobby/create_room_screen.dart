@@ -101,6 +101,21 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
     return GameScreen(
       title: 'Create Room',
       onBack: () => goBackOrHome(context),
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_creating && _mode == RoomMode.online) ...[
+            const OnlineConnectingNote(),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          GameButton(
+            label: _creating ? 'Opening...' : 'Create Room',
+            icon: Icons.add_circle_rounded,
+            onPressed: _creating ? null : _submit,
+          ),
+        ],
+      ),
       child: Form(
         key: _formKey,
         child: Column(
@@ -191,16 +206,6 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
               RoomMode.online => const OnlineModeNote(),
               RoomMode.practice => const PracticeModeNote(),
             },
-            if (_creating && _mode == RoomMode.online) ...[
-              const SizedBox(height: AppSpacing.sm),
-              const OnlineConnectingNote(),
-            ],
-            const SizedBox(height: AppSpacing.lg),
-            GameButton(
-              label: _creating ? 'Opening...' : 'Create Room',
-              icon: Icons.add_circle_rounded,
-              onPressed: _creating ? null : _submit,
-            ),
           ],
         ),
       ),

@@ -69,36 +69,66 @@ class GameBackground extends StatelessWidget {
 
 /// The shared page frame: background, safe area, scrolling and a width limit
 /// so the layout stays phone-shaped on bigger screens.
+///
+/// A [bottom], such as a long form's main button, stays pinned below the
+/// scrolling part, so it never needs scrolling to.
 class GameScreen extends StatelessWidget {
-  const GameScreen({super.key, required this.child, this.title, this.onBack});
+  const GameScreen({
+    super.key,
+    required this.child,
+    this.title,
+    this.onBack,
+    this.bottom,
+  });
 
   final Widget child;
   final String? title;
   final VoidCallback? onBack;
+  final Widget? bottom;
 
   @override
   Widget build(BuildContext context) {
+    final bottom = this.bottom;
+    final scrolling = _scrolling();
+    if (bottom == null) return GameFrame(child: scrolling);
     return GameFrame(
-      child: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: constraints.maxHeight - AppSpacing.md * 2,
+      child: Column(
+        children: [
+          Expanded(child: scrolling),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.xs,
+              AppSpacing.md,
+              AppSpacing.md,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (title != null) ...[
-                  Entrance(
-                    child: _Header(title: title!, onBack: onBack),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                ],
-                Entrance(index: 1, child: child),
+            child: Entrance(index: 2, child: bottom),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _scrolling() {
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: constraints.maxHeight - AppSpacing.md * 2,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (title != null) ...[
+                Entrance(
+                  child: _Header(title: title!, onBack: onBack),
+                ),
+                const SizedBox(height: AppSpacing.md),
               ],
-            ),
+              Entrance(index: 1, child: child),
+            ],
           ),
         ),
       ),

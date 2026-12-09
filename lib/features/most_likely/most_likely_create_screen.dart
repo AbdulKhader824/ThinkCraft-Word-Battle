@@ -93,6 +93,21 @@ class _MostLikelyCreateScreenState
     return GameScreen(
       title: 'Create Room',
       onBack: () => goBackOrHome(context),
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_creating && _online) ...[
+            const OnlineConnectingNote(),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          GameButton(
+            label: _creating ? 'Opening...' : 'Create Room',
+            icon: Icons.add_circle_rounded,
+            onPressed: _creating ? null : _submit,
+          ),
+        ],
+      ),
       child: Form(
         key: _formKey,
         child: Column(
@@ -169,16 +184,6 @@ class _MostLikelyCreateScreenState
             ),
             const SizedBox(height: AppSpacing.md),
             if (_online) const OnlineModeNote() else const NearbyModeNote(),
-            if (_creating && _online) ...[
-              const SizedBox(height: AppSpacing.sm),
-              const OnlineConnectingNote(),
-            ],
-            const SizedBox(height: AppSpacing.lg),
-            GameButton(
-              label: _creating ? 'Opening...' : 'Create Room',
-              icon: Icons.add_circle_rounded,
-              onPressed: _creating ? null : _submit,
-            ),
           ],
         ),
       ),
