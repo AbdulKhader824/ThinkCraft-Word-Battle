@@ -119,6 +119,7 @@ class _HubScreenState extends State<HubScreen> {
                       ),
                       child: _GameDetails(
                         game: _game,
+                        games: _games,
                         onPlay: () => _play(_game),
                       ),
                     ),
@@ -466,16 +467,91 @@ class _Dots extends StatelessWidget {
 }
 
 /// The chosen game's name, what it's like and how to start it.
+///
+/// Each part keeps the height of the tallest any game needs, so the Play
+/// button (and everything above it) stays put while swiping, whether a
+/// game's words take one line or two.
 class _GameDetails extends StatelessWidget {
-  const _GameDetails({required this.game, required this.onPlay});
+  const _GameDetails({
+    required this.game,
+    required this.games,
+    required this.onPlay,
+  });
 
   final GameInfo game;
+  final List<GameInfo> games;
   final VoidCallback onPlay;
+
+  /// The outlined title's line, raised side and outline.
+  static const _titleOutline = 2.5;
 
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final scaler = MediaQuery.textScalerOf(context);
+        final titleSize = scaler.scale(AppText.title.fontSize ?? 30);
+        final titleHeight =
+            _tallest(context, ['Ag'], AppText.title, width) +
+            titleSize * Title3D.depthRatio +
+            _titleOutline * 2;
+        final taglineHeight = _tallest(
+          context,
+          games.map((g) => g.tagline),
+          AppText.body,
+          width,
+        );
+        final devicesHeight = math.max(
+          _deviceIconSize,
+          _tallest(
+            context,
+            GameDevices.values.map((d) => d.label),
+            AppText.bodySmall,
+            width - _deviceIconSize - AppSpacing.xxs,
+          ),
+        );
+        return _build(
+          reduceMotion: reduceMotion,
+          titleHeight: titleHeight,
+          taglineHeight: taglineHeight,
+          devicesHeight: devicesHeight,
+        );
+      },
+    );
+  }
+
+  static const _deviceIconSize = 22.0;
+
+  /// The height of the tallest of [texts], laid out [width] wide.
+  static double _tallest(
+    BuildContext context,
+    Iterable<String> texts,
+    TextStyle style,
+    double width,
+  ) {
+    var tallest = 0.0;
+    for (final text in texts) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textAlign: TextAlign.center,
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout(maxWidth: math.max(0, width));
+      tallest = math.max(tallest, painter.height);
+      painter.dispose();
+    }
+    return tallest;
+  }
+
+  Widget _build({
+    required bool reduceMotion,
+    required double titleHeight,
+    required double taglineHeight,
+    required double devicesHeight,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -484,37 +560,51 @@ class _GameDetails extends StatelessWidget {
           child: Column(
             key: ValueKey(game.id),
             children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Title3D(
-                  game.name,
-                  textAlign: TextAlign.center,
-                  style: AppText.title,
-                  outlineWidth: 2.5,
+              SizedBox(
+                height: titleHeight,
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Title3D(
+                      game.name,
+                      textAlign: TextAlign.center,
+                      style: AppText.title,
+                      outlineWidth: _titleOutline,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.xxs),
-              Text(
-                game.tagline,
-                textAlign: TextAlign.center,
-                style: AppText.body,
+              SizedBox(
+                height: taglineHeight,
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Text(
+                    game.tagline,
+                    textAlign: TextAlign.center,
+                    style: AppText.body,
+                  ),
+                ),
               ),
               const SizedBox(height: AppSpacing.xs),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    game.devices == GameDevices.onePhone
-                        ? Icons.smartphone_rounded
-                        : Icons.groups_rounded,
-                    color: AppColors.navy,
-                    size: 22,
-                  ),
-                  const SizedBox(width: AppSpacing.xxs),
-                  Flexible(
-                    child: Text(game.devices.label, style: AppText.bodySmall),
-                  ),
-                ],
+              SizedBox(
+                height: devicesHeight,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      game.devices == GameDevices.onePhone
+                          ? Icons.smartphone_rounded
+                          : Icons.groups_rounded,
+                      color: AppColors.navy,
+                      size: _deviceIconSize,
+                    ),
+                    const SizedBox(width: AppSpacing.xxs),
+                    Flexible(
+                      child: Text(game.devices.label, style: AppText.bodySmall),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

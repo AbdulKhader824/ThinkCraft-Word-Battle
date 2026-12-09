@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -70,8 +72,10 @@ class GameBackground extends StatelessWidget {
 /// The shared page frame: background, safe area, scrolling and a width limit
 /// so the layout stays phone-shaped on bigger screens.
 ///
-/// A [bottom], such as a long form's main button, stays pinned below the
-/// scrolling part, so it never needs scrolling to.
+/// The [title] row stays at the top, so it sits in the same place on every
+/// screen, whatever is below it. A [bottom], such as a form's or start
+/// screen's buttons, stays pinned at the bottom. Between them [child]
+/// scrolls, centred in the space unless [alignTop] is set.
 class GameScreen extends StatelessWidget {
   const GameScreen({
     super.key,
@@ -79,31 +83,45 @@ class GameScreen extends StatelessWidget {
     this.title,
     this.onBack,
     this.bottom,
+    this.alignTop = false,
   });
 
   final Widget child;
   final String? title;
   final VoidCallback? onBack;
   final Widget? bottom;
+  final bool alignTop;
 
   @override
   Widget build(BuildContext context) {
+    final title = this.title;
     final bottom = this.bottom;
-    final scrolling = _scrolling();
-    if (bottom == null) return GameFrame(child: scrolling);
     return GameFrame(
       child: Column(
         children: [
-          Expanded(child: scrolling),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.xs,
-              AppSpacing.md,
-              AppSpacing.md,
+          if (title != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.md,
+                0,
+              ),
+              child: Entrance(
+                child: _Header(title: title, onBack: onBack),
+              ),
             ),
-            child: Entrance(index: 2, child: bottom),
-          ),
+          Expanded(child: _scrolling()),
+          if (bottom != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.xs,
+                AppSpacing.md,
+                AppSpacing.md,
+              ),
+              child: Entrance(index: 2, child: bottom),
+            ),
         ],
       ),
     );
@@ -115,20 +133,14 @@ class GameScreen extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.md),
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            minHeight: constraints.maxHeight - AppSpacing.md * 2,
+            minHeight: math.max(0, constraints.maxHeight - AppSpacing.md * 2),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (title != null) ...[
-                Entrance(
-                  child: _Header(title: title!, onBack: onBack),
-                ),
-                const SizedBox(height: AppSpacing.md),
-              ],
-              Entrance(index: 1, child: child),
-            ],
+            mainAxisAlignment: alignTop
+                ? MainAxisAlignment.start
+                : MainAxisAlignment.center,
+            children: [Entrance(index: 1, child: child)],
           ),
         ),
       ),

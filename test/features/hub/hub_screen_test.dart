@@ -56,6 +56,41 @@ void main() {
     expect(find.text('Every player uses their phone'), findsOneWidget);
   });
 
+  for (final (width, textScale) in [(360.0, 1.0), (412.0, 1.0), (360.0, 1.6)]) {
+    testWidgets('Play stays put while swiping ($width wide, text $textScale)', (
+      tester,
+    ) async {
+      await pumpGame(tester, size: Size(width, 850), textScale: textScale);
+      await goToHome(tester);
+
+      final play = tester.getRect(buttonLabelled('Play'));
+      for (final game in GameCatalog.games.skip(1)) {
+        await tester.drag(find.byType(PageView), const Offset(-200, 0));
+        await tester.pumpAndSettle();
+        expect(find.text(game.tagline), findsOneWidget);
+        expect(tester.getRect(buttonLabelled('Play')), play, reason: game.name);
+      }
+    });
+  }
+
+  testWidgets('every game start screen puts its name and buttons in the '
+      'same place', (tester) async {
+    Rect? title;
+    Rect? howToPlay;
+    for (final game in GameCatalog.games) {
+      await pumpGame(tester);
+      await goToHome(tester);
+      await openRoute(tester, game.route!);
+
+      final name = tester.getRect(find.text(game.name).last);
+      final howTo = tester.getRect(buttonLabelled('How to Play'));
+      title ??= name;
+      howToPlay ??= howTo;
+      expect(name.top, title.top, reason: game.name);
+      expect(howTo, howToPlay, reason: game.name);
+    }
+  });
+
   testWidgets('swiping goes through the games to Dumb Charades', (
     tester,
   ) async {
