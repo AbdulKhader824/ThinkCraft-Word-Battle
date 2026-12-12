@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../models/most_likely_room.dart';
 import '../game_service.dart';
 import '../nearby/nearby_link.dart';
+import '../nearby/refusal.dart';
 import 'most_likely_codec.dart';
 import 'most_likely_service.dart';
 
@@ -102,7 +103,10 @@ class MostLikelyClient implements MostLikelyService {
         if (greeting != null && !greeting.isCompleted) greeting.complete();
       case MostLikelyMessage.refused:
         _ended = true;
-        final reason = message['reason'] as String? ?? "Couldn't join.";
+        final reason = Refusal.words(
+          message,
+          myVersion: MostLikelyMessage.version,
+        );
         final greeting = _greeting;
         if (greeting != null && !greeting.isCompleted) {
           greeting.completeError(JoinRefused(reason));

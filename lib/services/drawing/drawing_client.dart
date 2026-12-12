@@ -4,6 +4,7 @@ import '../../models/drawing_room.dart';
 import '../../models/sketch.dart';
 import '../game_service.dart';
 import '../nearby/nearby_link.dart';
+import '../nearby/refusal.dart';
 import 'drawing_codec.dart';
 import 'drawing_service.dart';
 
@@ -122,7 +123,10 @@ class DrawingClient implements DrawingService {
         if (greeting != null && !greeting.isCompleted) greeting.complete();
       case DrawingMessage.refused:
         _ended = true;
-        final reason = message['reason'] as String? ?? "Couldn't join.";
+        final reason = Refusal.words(
+          message,
+          myVersion: DrawingMessage.version,
+        );
         final greeting = _greeting;
         if (greeting != null && !greeting.isCompleted) {
           greeting.completeError(JoinRefused(reason));

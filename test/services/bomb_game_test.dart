@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:thinkcraft_word_battle/models/bomb_room.dart';
 import 'package:thinkcraft_word_battle/services/game_service.dart';
 import 'package:thinkcraft_word_battle/services/nearby/nearby_link.dart';
+import 'package:thinkcraft_word_battle/services/nearby/refusal.dart';
 import 'package:thinkcraft_word_battle/services/pass_the_bomb/bomb_client.dart';
 import 'package:thinkcraft_word_battle/services/pass_the_bomb/bomb_codec.dart';
 import 'package:thinkcraft_word_battle/services/pass_the_bomb/bomb_engine.dart';
@@ -343,6 +344,32 @@ void main() {
         });
         async.flushMicrotasks();
         expect(replies.single['t'], 'refused');
+      });
+    });
+
+    test('a phone on a newer version is told the host must update', () {
+      fakeAsync((async) {
+        final engine = engineWith(0);
+        final server = MemoryServer();
+        BombHost(engine: engine, server: server).start();
+        late NearbyLink link;
+        unawaited(server.connect('host', 1).then((value) => link = value));
+        async.flushMicrotasks();
+        final replies = <Map<String, Object?>>[];
+        link.messages.listen(replies.add);
+        link.send({
+          't': 'join',
+          'game': 'pass_the_bomb',
+          'v': 2,
+          'code': engine.room!.code,
+        });
+        async.flushMicrotasks();
+        expect(replies.single, {
+          't': 'refused',
+          'reason': Refusal.hostOlder,
+          'v': 1,
+          'why': 'version',
+        });
       });
     });
   });

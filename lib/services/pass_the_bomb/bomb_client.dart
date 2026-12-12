@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../models/bomb_room.dart';
 import '../game_service.dart';
 import '../nearby/nearby_link.dart';
+import '../nearby/refusal.dart';
 import 'bomb_codec.dart';
 import 'bomb_service.dart';
 
@@ -102,7 +103,7 @@ class BombClient implements BombService {
         if (greeting != null && !greeting.isCompleted) greeting.complete();
       case BombMessage.refused:
         _ended = true;
-        final reason = message['reason'] as String? ?? "Couldn't join.";
+        final reason = Refusal.words(message, myVersion: BombMessage.version);
         final greeting = _greeting;
         if (greeting != null && !greeting.isCompleted) {
           greeting.completeError(JoinRefused(reason));

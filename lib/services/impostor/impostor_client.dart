@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../models/impostor_room.dart';
 import '../game_service.dart';
 import '../nearby/nearby_link.dart';
+import '../nearby/refusal.dart';
 import 'impostor_codec.dart';
 import 'impostor_service.dart';
 
@@ -102,7 +103,10 @@ class ImpostorClient implements ImpostorService {
         if (greeting != null && !greeting.isCompleted) greeting.complete();
       case ImpostorMessage.refused:
         _ended = true;
-        final reason = message['reason'] as String? ?? "Couldn't join.";
+        final reason = Refusal.words(
+          message,
+          myVersion: ImpostorMessage.version,
+        );
         final greeting = _greeting;
         if (greeting != null && !greeting.isCompleted) {
           greeting.completeError(JoinRefused(reason));

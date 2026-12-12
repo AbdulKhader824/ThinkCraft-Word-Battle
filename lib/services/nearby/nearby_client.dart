@@ -8,6 +8,7 @@ import '../../models/vote.dart';
 import '../game_service.dart';
 import 'nearby_host.dart';
 import 'nearby_link.dart';
+import 'refusal.dart';
 import 'room_codec.dart';
 
 /// Plays in a friend's nearby room from a guest's phone. The host's phone
@@ -114,7 +115,7 @@ class NearbyClientService implements GameService {
         if (greeting != null && !greeting.isCompleted) greeting.complete();
       case NearbyMessage.refused:
         _ended = true;
-        final reason = message['reason'] as String? ?? "Couldn't join.";
+        final reason = Refusal.words(message, myVersion: NearbyMessage.version);
         final greeting = _greeting;
         if (greeting != null && !greeting.isCompleted) {
           greeting.completeError(JoinRefused(reason));

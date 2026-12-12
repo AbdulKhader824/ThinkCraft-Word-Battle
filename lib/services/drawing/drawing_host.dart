@@ -4,6 +4,7 @@ import '../../models/drawing_room.dart';
 import '../../models/sketch.dart';
 import '../game_service.dart';
 import '../nearby/nearby_link.dart';
+import '../nearby/refusal.dart';
 import 'drawing_codec.dart';
 import 'drawing_engine.dart';
 import 'drawing_service.dart';
@@ -111,7 +112,14 @@ class DrawingHost {
       return;
     }
     if (message['v'] != DrawingMessage.version) {
-      _refuse(link, 'Update the app so you can join this room.');
+      _refuse(
+        link,
+        Refusal.versionWords(
+          hostVersion: DrawingMessage.version,
+          guestVersion: message['v'],
+        ),
+        why: Refusal.version,
+      );
       return;
     }
     if (room == null) {
@@ -169,8 +177,15 @@ class DrawingHost {
     }
   }
 
-  void _refuse(NearbyLink link, String reason) {
-    link.send({'t': DrawingMessage.refused, 'reason': reason});
+  void _refuse(NearbyLink link, String reason, {String? why}) {
+    link.send(
+      Refusal.message(
+        type: DrawingMessage.refused,
+        hostVersion: DrawingMessage.version,
+        reason: reason,
+        why: why,
+      ),
+    );
     unawaited(link.close());
   }
 

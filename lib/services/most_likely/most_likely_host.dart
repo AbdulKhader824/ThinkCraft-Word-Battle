@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../models/most_likely_room.dart';
 import '../game_service.dart';
 import '../nearby/nearby_link.dart';
+import '../nearby/refusal.dart';
 import 'most_likely_codec.dart';
 import 'most_likely_engine.dart';
 import 'most_likely_service.dart';
@@ -91,7 +92,14 @@ class MostLikelyHost {
       return;
     }
     if (message['v'] != MostLikelyMessage.version) {
-      _refuse(link, 'Update the app so you can join this room.');
+      _refuse(
+        link,
+        Refusal.versionWords(
+          hostVersion: MostLikelyMessage.version,
+          guestVersion: message['v'],
+        ),
+        why: Refusal.version,
+      );
       return;
     }
     if (room == null) {
@@ -133,8 +141,15 @@ class MostLikelyHost {
     }
   }
 
-  void _refuse(NearbyLink link, String reason) {
-    link.send({'t': MostLikelyMessage.refused, 'reason': reason});
+  void _refuse(NearbyLink link, String reason, {String? why}) {
+    link.send(
+      Refusal.message(
+        type: MostLikelyMessage.refused,
+        hostVersion: MostLikelyMessage.version,
+        reason: reason,
+        why: why,
+      ),
+    );
     unawaited(link.close());
   }
 

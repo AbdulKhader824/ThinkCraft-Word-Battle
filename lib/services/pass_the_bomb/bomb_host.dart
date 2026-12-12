@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../models/bomb_room.dart';
 import '../game_service.dart';
 import '../nearby/nearby_link.dart';
+import '../nearby/refusal.dart';
 import 'bomb_codec.dart';
 import 'bomb_engine.dart';
 import 'bomb_service.dart';
@@ -93,7 +94,14 @@ class BombHost {
       return;
     }
     if (message['v'] != BombMessage.version) {
-      _refuse(link, 'Update the app so you can join this room.');
+      _refuse(
+        link,
+        Refusal.versionWords(
+          hostVersion: BombMessage.version,
+          guestVersion: message['v'],
+        ),
+        why: Refusal.version,
+      );
       return;
     }
     if (room == null) {
@@ -135,8 +143,15 @@ class BombHost {
     }
   }
 
-  void _refuse(NearbyLink link, String reason) {
-    link.send({'t': BombMessage.refused, 'reason': reason});
+  void _refuse(NearbyLink link, String reason, {String? why}) {
+    link.send(
+      Refusal.message(
+        type: BombMessage.refused,
+        hostVersion: BombMessage.version,
+        reason: reason,
+        why: why,
+      ),
+    );
     unawaited(link.close());
   }
 

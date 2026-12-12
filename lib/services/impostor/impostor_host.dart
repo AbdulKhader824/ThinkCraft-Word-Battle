@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../models/impostor_room.dart';
 import '../game_service.dart';
 import '../nearby/nearby_link.dart';
+import '../nearby/refusal.dart';
 import 'impostor_codec.dart';
 import 'impostor_engine.dart';
 import 'impostor_service.dart';
@@ -95,7 +96,14 @@ class ImpostorHost {
       return;
     }
     if (message['v'] != ImpostorMessage.version) {
-      _refuse(link, 'Update the app so you can join this room.');
+      _refuse(
+        link,
+        Refusal.versionWords(
+          hostVersion: ImpostorMessage.version,
+          guestVersion: message['v'],
+        ),
+        why: Refusal.version,
+      );
       return;
     }
     if (room == null) {
@@ -137,8 +145,15 @@ class ImpostorHost {
     }
   }
 
-  void _refuse(NearbyLink link, String reason) {
-    link.send({'t': ImpostorMessage.refused, 'reason': reason});
+  void _refuse(NearbyLink link, String reason, {String? why}) {
+    link.send(
+      Refusal.message(
+        type: ImpostorMessage.refused,
+        hostVersion: ImpostorMessage.version,
+        reason: reason,
+        why: why,
+      ),
+    );
     unawaited(link.close());
   }
 

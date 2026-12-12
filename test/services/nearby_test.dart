@@ -11,6 +11,7 @@ import 'package:thinkcraft_word_battle/services/local_game_service.dart';
 import 'package:thinkcraft_word_battle/services/nearby/nearby_client.dart';
 import 'package:thinkcraft_word_battle/services/nearby/nearby_host.dart';
 import 'package:thinkcraft_word_battle/services/nearby/nearby_link.dart';
+import 'package:thinkcraft_word_battle/services/nearby/refusal.dart';
 import 'package:thinkcraft_word_battle/services/rules/game_rules.dart';
 
 /// Short waits, so a whole game runs in moments.
@@ -186,6 +187,25 @@ void main() {
         host.join('Luna', code: 'ZZZZZZ'),
         throwsA(isA<JoinRefused>()),
       );
+      expect(host.room.players, hasLength(1));
+      await host.stop();
+    });
+
+    test('a phone on an older version is told to update', () async {
+      final host = _Host();
+      await host.open();
+      final link = await host.server.connect('host', nearbyGamePort);
+      final replies = <Map<String, Object?>>[];
+      link.messages.listen(replies.add);
+      link.send({'t': 'join', 'v': 0, 'code': host.room.code, 'name': 'Luna'});
+      await _settle();
+
+      expect(replies.single, {
+        't': 'refused',
+        'reason': Refusal.guestOlder,
+        'v': 1,
+        'why': 'version',
+      });
       expect(host.room.players, hasLength(1));
       await host.stop();
     });
