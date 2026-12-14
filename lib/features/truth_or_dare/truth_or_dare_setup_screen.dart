@@ -80,6 +80,27 @@ class _TruthOrDareSetupScreenState
     return GameScreen(
       title: 'Players',
       onBack: () => goBackOrHome(context),
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (missing > 0) ...[
+            Text(
+              missing == 1
+                  ? 'Add 1 more player to start.'
+                  : 'Add $missing more players to start.',
+              textAlign: TextAlign.center,
+              style: AppText.body,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          GameButton(
+            label: 'Start',
+            icon: Icons.play_arrow_rounded,
+            onPressed: missing > 0 ? null : _start,
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -177,22 +198,6 @@ class _TruthOrDareSetupScreenState
                 ],
               ],
             ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          if (missing > 0) ...[
-            Text(
-              missing == 1
-                  ? 'Add 1 more player to start.'
-                  : 'Add $missing more players to start.',
-              textAlign: TextAlign.center,
-              style: AppText.body,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-          GameButton(
-            label: 'Start',
-            icon: Icons.play_arrow_rounded,
-            onPressed: missing > 0 ? null : _start,
           ),
         ],
       ),

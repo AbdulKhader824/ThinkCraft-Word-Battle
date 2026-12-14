@@ -117,6 +117,26 @@ class _CharadesSetupScreenState extends ConsumerState<CharadesSetupScreen> {
     return GameScreen(
       title: 'Teams',
       onBack: () => goBackOrHome(context),
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (problem != null) ...[
+            Text(
+              problem,
+              key: const ValueKey('team-problem'),
+              textAlign: TextAlign.center,
+              style: AppText.body,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          GameButton(
+            label: 'Start',
+            icon: Icons.play_arrow_rounded,
+            onPressed: problem != null ? null : _start,
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -242,21 +262,6 @@ class _CharadesSetupScreenState extends ConsumerState<CharadesSetupScreen> {
                 ],
               ],
             ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          if (problem != null) ...[
-            Text(
-              problem,
-              key: const ValueKey('team-problem'),
-              textAlign: TextAlign.center,
-              style: AppText.body,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-          GameButton(
-            label: 'Start',
-            icon: Icons.play_arrow_rounded,
-            onPressed: problem != null ? null : _start,
           ),
         ],
       ),
