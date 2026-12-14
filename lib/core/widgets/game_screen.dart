@@ -10,8 +10,8 @@ import '../theme/app_spacing.dart';
 import 'rainbow_title.dart';
 import 'entrance.dart';
 
-/// The sky behind every screen: soft clouds, a smiling sun and a few
-/// stars. It never takes taps, and sits behind everything.
+/// The sky behind every screen: soft clouds, a smiling sun and a
+/// star. It never takes taps, and sits behind everything.
 class GameBackground extends StatelessWidget {
   const GameBackground({super.key, required this.child});
 
@@ -40,7 +40,6 @@ class GameBackground extends StatelessWidget {
                   _sticker(AppAssets.cloud, top: 230, right: -50, width: 120),
                   _sticker(AppAssets.cloud, bottom: 40, left: -30, width: 170),
                   _sticker(AppAssets.star, top: 14, left: 18, width: 26),
-                  _sticker(AppAssets.star, bottom: 150, right: 14, width: 30),
                 ],
               ),
             ),

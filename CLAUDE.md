@@ -124,7 +124,7 @@ Never hard-code colours or spacing on a screen.
 | Tap targets | At least 56dp, with 64dp for main buttons |
 | Motion | 150-400ms, reduced when the phone asks for it |
 
-Playful style: screens sit on a sky background with clouds, a sun and stars
+Playful style: screens sit on a sky background with clouds, a sun and a star (top left; the bottom-right one sat on text, so it was removed)
 (`GameBackground`). Headers use `RainbowTitle`, with each letter a candy
 colour and a navy outline, drawn as chunky 3D toy letters by `Title3D`: a
 raised side in a darker shade, a glossy shine and a soft shadow. The
