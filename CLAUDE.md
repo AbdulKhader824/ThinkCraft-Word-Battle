@@ -173,10 +173,17 @@ The bundled fonts are variable fonts, so a weight must be set through
 `AppText` (which sets `fontVariations`). Setting only `fontWeight` won't
 reliably change how heavy the text looks.
 
-Logo: two smiling tile pals, coral and mint, high-fiving under a star
-(`assets/images/logo.svg`). It is the app icon (on a yellow sunburst,
-`tool/icon_background.dart`, so its navy outlines show), the splash and the start of
-the in-app splash, where "PlayPals" sits below it as a `RainbowTitle`.
+Logo: the pals, three glossy characters (purple with a crown, red
+laughing, blue in sunglasses), from a picture made with Gemini. It is the
+app icon (on a yellow sunburst, `tool/icon_background.dart`) and the
+Android launch splash, both without the confetti. The in-app splash shows
+them with their confetti, bobbing gently, above "PlayPals" (`Title3D`, with
+a star sticker) and the tagline, and a "Loading party games..." pill whose
+bar fills as the pictures load; it goes to the hub once they have and at
+least 1.5 seconds have passed, or after 3 seconds at the latest. To replace
+the picture, run `py -3 tool/import_pals_picture.py "<pals.png>"` (a square
+PNG on plain white), then the three icon and splash commands below. The old
+tile-pals logo (`assets/images/logo.svg`) is kept for the store screenshots.
 
 Characters: Tilo is the mascot, a round mint letter tile with a face. The
 animal characters are original SVG.
@@ -425,7 +432,8 @@ report finishing, so the app slowed down the longer it was played. Sound
 effects use a fixed set of 3 players per sound, reused in turn, instead of
 audioplayers' `AudioPool`, which made a new player for every play.
 
-To change the app icon or splash, edit `assets/images/logo.svg`, then run:
+To change the app icon or splash, run `tool/import_pals_picture.py` (see
+Logo above), then:
 
 ```powershell
 flutter test tool/render_brand_assets_test.dart

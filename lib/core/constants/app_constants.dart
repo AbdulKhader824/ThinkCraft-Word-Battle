@@ -2,6 +2,7 @@
 abstract final class AppStrings {
   static const appName = 'PlayPals';
   static const tagline = 'Play together. Anywhere.';
+  static const loading = 'Loading party games...';
   static const wordBattleTagline = 'Think fast. Find unique words.';
 }
 
@@ -9,6 +10,10 @@ abstract final class AppStrings {
 abstract final class AppAssets {
   static const logo = 'assets/images/logo.svg';
   static const tilo = 'assets/images/tilo.svg';
+
+  /// The three pals on the splash screen (made by
+  /// tool/import_pals_picture.py).
+  static const pals = 'assets/images/pals.webp';
 
   static const fox = 'assets/images/animals/fox.svg';
   static const penguin = 'assets/images/animals/penguin.svg';

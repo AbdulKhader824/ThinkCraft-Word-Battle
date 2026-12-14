@@ -34,6 +34,14 @@ void main() {
     });
   }
 
+  test('the splash pals picture is a small WebP image', () async {
+    final data = await rootBundle.load(AppAssets.pals);
+    final bytes = data.buffer.asUint8List();
+
+    expect(String.fromCharCodes(bytes.sublist(8, 12)), 'WEBP');
+    expect(bytes.length, lessThan(120 * 1024));
+  });
+
   test('there is an avatar for each of the 8 players', () {
     expect(AppAssets.animals.toSet(), hasLength(8));
   });

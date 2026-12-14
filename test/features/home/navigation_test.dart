@@ -17,11 +17,22 @@ void main() {
     expect(find.byType(SplashScreen), findsOneWidget);
     expect(find.text(AppStrings.appName), findsOneWidget);
     expect(find.text(AppStrings.tagline), findsOneWidget);
+    expect(find.bySemanticsLabel('${AppStrings.appName} pals'), findsOneWidget);
+    expect(find.textContaining(AppStrings.loading), findsOneWidget);
 
     await goToHome(tester);
 
     expect(find.byType(SplashScreen), findsNothing);
     expect(find.byType(HubScreen), findsOneWidget);
+  });
+
+  testWidgets('the splash stays at least its minimum time', (tester) async {
+    await pumpGame(tester);
+    await tester.pump(
+      SplashScreen.minimumTime - const Duration(milliseconds: 100),
+    );
+
+    expect(find.byType(SplashScreen), findsOneWidget);
   });
 
   testWidgets('Play opens Word Battle, and Back returns', (tester) async {
