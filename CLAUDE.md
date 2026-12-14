@@ -151,12 +151,14 @@ stacks of shadows, which were slow. Wrap anything that animates forever in a
 
 Game hub: `GameCatalog.games` lists the hub's games (and `GameCatalog.later` the ideas off it) with their name, tagline,
 devices and card picture (3:4, `assets/images/games/<id>.webp`). A game
-becomes playable by giving it a `route`. The middle card wears a bobbing
-crown and has two star sparkles (a glow was tried and dropped); side cards shrink,
-fade and turn inward like a fan. All of it follows the swipe, and the crown
-keeps still with reduced motion. The chosen game's name, tagline and players line keep the
-height of the tallest any game needs, so Play never moves while swiping.
-Each game's start screen is a `GameStartScreen`: the name fixed at the top,
+becomes playable by giving it a `route`. The hub shows one big card at a
+time, as wide and tall as the screen allows (3:4, a thin navy border), and
+swiping slides the next one in; there is no crown, fan or sparkles any
+more. The header has a small picture of the pals, "PlayPals" (`Title3D`)
+with the tagline, and a rounded-square settings button. Below the card:
+the game's name, tagline, players line, the page dots and Play. The name,
+tagline and players line keep the height of the tallest any game needs,
+so Play never moves while swiping. Each game's start screen is a `GameStartScreen`: the name fixed at the top,
 the buttons pinned at the bottom (How to Play last), and between them the
 game's card picture, which grows to fill the room, its tagline and quick
 fact chips (`GameFact`, such as "3-8 players"). Every titled `GameScreen`

@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
@@ -16,8 +15,8 @@ import '../../core/widgets/title_3d.dart';
 import '../../services/sound_service.dart';
 import 'game_catalog.dart';
 
-/// The PlayPals home: a swipeable shelf of game cards. The middle card is
-/// the chosen one, and the details and Play button below follow it.
+/// The PlayPals home: one big game card at a time, swiped left and right,
+/// with the chosen game's details and Play button below it.
 class HubScreen extends StatefulWidget {
   const HubScreen({super.key});
 
@@ -28,11 +27,7 @@ class HubScreen extends StatefulWidget {
 class _HubScreenState extends State<HubScreen> {
   static const _games = GameCatalog.games;
 
-  /// How much of the screen width the middle card takes. The rest shows
-  /// the edges of its neighbours, which hints that the shelf swipes.
-  static const _cardShare = 0.66;
-
-  final _pages = PageController(viewportFraction: _cardShare);
+  final _pages = PageController();
   int _index = 0;
 
   @override
@@ -42,19 +37,6 @@ class _HubScreenState extends State<HubScreen> {
   }
 
   GameInfo get _game => _games[_index];
-
-  void _showGame(int index) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    if (reduceMotion) {
-      _pages.jumpToPage(index);
-    } else {
-      _pages.animateToPage(
-        index,
-        duration: AppDurations.slow,
-        curve: Curves.easeOutCubic,
-      );
-    }
-  }
 
   void _play(GameInfo game) {
     final route = game.route;
@@ -66,11 +48,13 @@ class _HubScreenState extends State<HubScreen> {
     return GameFrame(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // Cards are 3:4. They shrink on short screens so the Play button
-          // stays in view, but never below a readable size.
+          // Cards are 3:4 and as big as the screen allows, but shrink on
+          // short screens so the Play button stays in view, never below a
+          // readable size.
           final fullHeight =
-              constraints.maxWidth * _cardShare * 4 / 3 + _ShelfCard._crownRoom;
-          final tallest = math.max(180.0, constraints.maxHeight * 0.52);
+              (constraints.maxWidth - AppSpacing.md * 2) * 4 / 3 +
+              _GameCard.shadowRoom;
+          final tallest = math.max(200.0, constraints.maxHeight * 0.56);
           final shelfHeight = math.min(fullHeight, tallest);
 
           return SingleChildScrollView(
@@ -80,36 +64,30 @@ class _HubScreenState extends State<HubScreen> {
                 minHeight: constraints.maxHeight - AppSpacing.md * 2,
               ),
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Entrance(child: _Header(onSettings: _openSettings)),
                   const SizedBox(height: AppSpacing.md),
                   Entrance(
                     index: 1,
-                    fromScale: 0.85,
+                    fromScale: 0.92,
                     child: SizedBox(
                       height: shelfHeight,
                       child: PageView.builder(
                         controller: _pages,
                         itemCount: _games.length,
                         onPageChanged: (index) {
-                          // A flick for every game that reaches the middle.
+                          // A flick for every game that slides in.
                           playSoundFrom(context, GameSound.swipe);
                           setState(() => _index = index);
                         },
-                        itemBuilder: (context, index) => _ShelfCard(
+                        itemBuilder: (context, index) => _GameCard(
                           game: _games[index],
-                          index: index,
-                          pages: _pages,
-                          onTap: () => index == _index
-                              ? _play(_games[index])
-                              : _showGame(index),
+                          onTap: () => _play(_games[index]),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  _Dots(count: _games.length, index: _index),
                   const SizedBox(height: AppSpacing.sm),
                   Entrance(
                     index: 2,
@@ -120,6 +98,7 @@ class _HubScreenState extends State<HubScreen> {
                       child: _GameDetails(
                         game: _game,
                         games: _games,
+                        dots: _Dots(count: _games.length, index: _index),
                         onPlay: () => _play(_game),
                       ),
                     ),
@@ -139,6 +118,7 @@ class _HubScreenState extends State<HubScreen> {
   }
 }
 
+/// The pals, the app's name and tagline, and the settings button.
 class _Header extends StatelessWidget {
   const _Header({required this.onSettings});
 
@@ -150,6 +130,8 @@ class _Header extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: Row(
         children: [
+          Image.asset(AppAssets.pals, height: 44, excludeFromSemantics: true),
+          const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,8 +141,8 @@ class _Header extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Title3D(
                     AppStrings.appName,
-                    style: AppText.display,
-                    outlineWidth: 3,
+                    style: AppText.title,
+                    outlineWidth: 2.5,
                   ),
                 ),
                 Text(AppStrings.tagline, style: AppText.bodySmall),
@@ -170,7 +152,9 @@ class _Header extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           Material(
             color: AppColors.surface,
-            shape: const CircleBorder(),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.small),
+            ),
             elevation: 1,
             child: IconButton(
               tooltip: 'Settings',
@@ -190,62 +174,18 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// One card on the shelf. The middle card wears a bouncing crown and has
-/// sparkles around it. Side cards shrink, fade and turn inward like a
-/// fan, all following the swipe.
-class _ShelfCard extends StatelessWidget {
-  const _ShelfCard({
-    required this.game,
-    required this.index,
-    required this.pages,
-    required this.onTap,
-  });
+/// One game's picture, filling the width. Swiping slides the next one in.
+class _GameCard extends StatelessWidget {
+  const _GameCard({required this.game, required this.onTap});
 
-  /// Room above the card for the crown to sit on its top edge.
-  static const _crownRoom = 30.0;
-
-  /// How far, in radians, a side card turns. About 17 degrees.
-  static const _tilt = 0.3;
+  /// Room below the card for its shadow.
+  static const shadowRoom = AppSpacing.sm;
 
   final GameInfo game;
-  final int index;
-  final PageController pages;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    // Each card repaints alone while the shelf moves.
-    return RepaintBoundary(
-      child: AnimatedBuilder(
-        animation: pages,
-        builder: (context, _) {
-          final page = pages.hasClients && pages.position.haveDimensions
-              ? pages.page ?? pages.initialPage.toDouble()
-              : pages.initialPage.toDouble();
-          // Negative for cards left of the middle, positive for the right.
-          final offset = (index - page).clamp(-1.0, 1.0);
-          final distance = offset.abs();
-          // 1 for the middle card, falling to 0 one card away.
-          final focus = 1 - distance;
-
-          return Opacity(
-            opacity: 1 - distance * 0.35,
-            child: Transform(
-              alignment: Alignment.center,
-              // A little perspective makes the turn look three-dimensional.
-              transform: Matrix4.identity()
-                ..setEntry(3, 2, 0.0015)
-                ..rotateY(-offset * _tilt)
-                ..scaleByDouble(1 - distance * 0.14, 1 - distance * 0.14, 1, 1),
-              child: _card(focus),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _card(double focus) {
     return Semantics(
       button: true,
       label: game.isPlayable ? game.name : '${game.name}, coming soon',
@@ -253,32 +193,35 @@ class _ShelfCard extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.xs,
-            _crownRoom,
-            AppSpacing.xs,
-            AppSpacing.sm,
+            AppSpacing.md,
+            0,
+            AppSpacing.md,
+            shadowRoom,
           ),
           child: Center(
             child: AspectRatio(
               aspectRatio: 3 / 4,
               child: Stack(
                 fit: StackFit.expand,
-                clipBehavior: Clip.none,
                 children: [
-                  DecoratedBox(
+                  // The border is drawn over the picture, so it shows.
+                  Container(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(AppRadius.card),
-                      border: Border.all(color: Colors.white, width: 4),
-                      boxShadow: const [
+                      boxShadow: [
                         BoxShadow(
-                          color: Color(0x401B2A5B),
-                          blurRadius: 14,
-                          offset: Offset(0, 6),
+                          color: AppColors.navy.withValues(alpha: 0.18),
+                          blurRadius: 12,
+                          offset: const Offset(0, 5),
                         ),
                       ],
                     ),
+                    foregroundDecoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(AppRadius.card),
+                      border: Border.all(color: AppColors.navy, width: 2.5),
+                    ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.card - 4),
+                      borderRadius: BorderRadius.circular(AppRadius.card),
                       child: Image.asset(
                         game.picture,
                         fit: BoxFit.cover,
@@ -295,114 +238,10 @@ class _ShelfCard extends StatelessWidget {
                       right: 0,
                       child: Center(child: _SoonBadge()),
                     ),
-                  // Sparkles and the crown fade in as the card reaches the
-                  // middle.
-                  if (focus > 0) ...[
-                    Positioned(
-                      top: -14,
-                      left: -12,
-                      child: _Sparkle(size: 26, opacity: focus),
-                    ),
-                    Positioned(
-                      bottom: 28,
-                      right: -14,
-                      child: _Sparkle(size: 20, opacity: focus),
-                    ),
-                    Positioned(
-                      top: -_crownRoom,
-                      left: 0,
-                      right: 0,
-                      child: Center(
-                        child: Opacity(
-                          opacity: focus,
-                          child: const _BouncingCrown(),
-                        ),
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Sparkle extends StatelessWidget {
-  const _Sparkle({required this.size, required this.opacity});
-
-  final double size;
-  final double opacity;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Opacity(
-        opacity: opacity,
-        child: SvgPicture.asset(AppAssets.star, width: size),
-      ),
-    );
-  }
-}
-
-/// A crown that bobs gently on top of the chosen card. It stays still when
-/// the phone asks for reduced motion.
-class _BouncingCrown extends StatefulWidget {
-  const _BouncingCrown();
-
-  @override
-  State<_BouncingCrown> createState() => _BouncingCrownState();
-}
-
-class _BouncingCrownState extends State<_BouncingCrown>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _bob = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  );
-  late final Animation<double> _curve = CurvedAnimation(
-    parent: _bob,
-    curve: Curves.easeInOut,
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _bob
-        ..stop()
-        ..value = 0.5;
-    } else if (!_bob.isAnimating) {
-      _bob.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _bob.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // Bobbing redraws only the crown.
-    return IgnorePointer(
-      child: RepaintBoundary(
-        child: AnimatedBuilder(
-          animation: _curve,
-          child: SvgPicture.asset(AppAssets.crown, height: 40),
-          builder: (context, crown) {
-            final lift = (_curve.value - 0.5) * 8;
-            return Transform.translate(
-              offset: Offset(0, lift),
-              child: Transform.rotate(
-                angle: (_curve.value - 0.5) * 0.12,
-                child: crown,
-              ),
-            );
-          },
         ),
       ),
     );
@@ -475,11 +314,13 @@ class _GameDetails extends StatelessWidget {
   const _GameDetails({
     required this.game,
     required this.games,
+    required this.dots,
     required this.onPlay,
   });
 
   final GameInfo game;
   final List<GameInfo> games;
+  final Widget dots;
   final VoidCallback onPlay;
 
   /// The outlined title's line, raised side and outline.
@@ -609,6 +450,8 @@ class _GameDetails extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: AppSpacing.sm),
+        dots,
         const SizedBox(height: AppSpacing.md),
         GameButton(
           label: game.isPlayable ? 'Play' : 'Coming soon',

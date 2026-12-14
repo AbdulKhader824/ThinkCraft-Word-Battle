@@ -66,7 +66,7 @@ void main() {
 
       final play = tester.getRect(buttonLabelled('Play'));
       for (final game in GameCatalog.games.skip(1)) {
-        await tester.drag(find.byType(PageView), const Offset(-200, 0));
+        await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
         await tester.pumpAndSettle();
         expect(find.text(game.tagline), findsOneWidget);
         expect(tester.getRect(buttonLabelled('Play')), play, reason: game.name);
@@ -136,13 +136,13 @@ void main() {
     await goToHome(tester);
 
     // Guess the Drawing is next, and Dumb Charades is last.
-    await tester.drag(find.byType(PageView), const Offset(-200, 0));
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
     await tester.pumpAndSettle();
     expect(find.text('Guess the Drawing'), findsOneWidget);
     expect(buttonLabelled('Play'), findsOneWidget);
 
     for (var swipe = 0; swipe < 5; swipe++) {
-      await tester.drag(find.byType(PageView), const Offset(-200, 0));
+      await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
       await tester.pumpAndSettle();
     }
     expect(find.text('Dumb Charades'), findsOneWidget);
@@ -156,15 +156,15 @@ void main() {
     await pumpGame(tester, sounds: sounds);
     await goToHome(tester);
 
-    await tester.drag(find.byType(PageView), const Offset(-200, 0));
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(PageView), const Offset(200, 0));
+    await tester.fling(find.byType(PageView), const Offset(300, 0), 1000);
     await tester.pumpAndSettle();
 
     expect(sounds.played, [GameSound.swipe, GameSound.swipe]);
   });
 
-  testWidgets('tapping the middle card plays it', (tester) async {
+  testWidgets('tapping the card plays it', (tester) async {
     await pumpGame(tester);
     await goToHome(tester);
 
@@ -182,7 +182,7 @@ void main() {
       (game) => game.id == 'truth_or_dare',
     );
     for (var swipe = 0; swipe < truthOrDare; swipe++) {
-      await tester.drag(find.byType(PageView), const Offset(-200, 0));
+      await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
       await tester.pumpAndSettle();
     }
 
