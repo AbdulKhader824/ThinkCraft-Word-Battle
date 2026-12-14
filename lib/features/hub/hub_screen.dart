@@ -14,6 +14,8 @@ import '../../core/widgets/game_screen.dart';
 import '../../core/widgets/title_3d.dart';
 import '../../services/sound_service.dart';
 import 'game_catalog.dart';
+import 'hub_tab_bar.dart';
+import 'party_room_tab.dart';
 
 /// The PlayPals home: one big game card at a time, swiped left and right,
 /// with the chosen game's details and Play button below it.
@@ -30,6 +32,15 @@ class _HubScreenState extends State<HubScreen> {
   final _pages = PageController();
   int _index = 0;
 
+  /// The open tab: Games or Party Room.
+  HubTab _tab = HubTab.games;
+
+  void _openTab(HubTab tab) {
+    if (tab == _tab) return;
+    playSoundFrom(context, GameSound.tap);
+    setState(() => _tab = tab);
+  }
+
   @override
   void dispose() {
     _pages.dispose();
@@ -45,70 +56,85 @@ class _HubScreenState extends State<HubScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return GameFrame(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // Cards are 3:4 and as big as the screen allows, but shrink on
-          // short screens so the Play button stays in view, never below a
-          // readable size.
-          final fullHeight =
-              (constraints.maxWidth - AppSpacing.md * 2) * 4 / 3 +
-              _GameCard.shadowRoom;
-          final tallest = math.max(200.0, constraints.maxHeight * 0.56);
-          final shelfHeight = math.min(fullHeight, tallest);
-
-          return SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: constraints.maxHeight - AppSpacing.md * 2,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Entrance(child: _Header(onSettings: _openSettings)),
-                  const SizedBox(height: AppSpacing.md),
-                  Entrance(
-                    index: 1,
-                    fromScale: 0.92,
-                    child: SizedBox(
-                      height: shelfHeight,
-                      child: PageView.builder(
-                        controller: _pages,
-                        itemCount: _games.length,
-                        onPageChanged: (index) {
-                          // A flick for every game that slides in.
-                          playSoundFrom(context, GameSound.swipe);
-                          setState(() => _index = index);
-                        },
-                        itemBuilder: (context, index) => _GameCard(
-                          game: _games[index],
-                          onTap: () => _play(_games[index]),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Entrance(
-                    index: 2,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                      ),
-                      child: _GameDetails(
-                        game: _game,
-                        games: _games,
-                        dots: _Dots(count: _games.length, index: _index),
-                        onPlay: () => _play(_game),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
+    // Back from Party Room returns to Games before leaving the app.
+    return PopScope(
+      canPop: _tab == HubTab.games,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _tab = HubTab.games);
+      },
+      child: GameFrame(
+        bottomBar: HubTabBar(tab: _tab, onSelected: _openTab),
+        child: IndexedStack(
+          index: _tab.index,
+          children: [_gamesTab(), const PartyRoomTab()],
+        ),
       ),
+    );
+  }
+
+  Widget _gamesTab() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Cards are 3:4 and as big as the screen allows, but shrink on
+        // short screens so the Play button stays in view, never below a
+        // readable size.
+        final fullHeight =
+            (constraints.maxWidth - AppSpacing.md * 2) * 4 / 3 +
+            _GameCard.shadowRoom;
+        final tallest = math.max(200.0, constraints.maxHeight * 0.56);
+        final shelfHeight = math.min(fullHeight, tallest);
+
+        return SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: constraints.maxHeight - AppSpacing.md * 2,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Entrance(child: _Header(onSettings: _openSettings)),
+                const SizedBox(height: AppSpacing.md),
+                Entrance(
+                  index: 1,
+                  fromScale: 0.92,
+                  child: SizedBox(
+                    height: shelfHeight,
+                    child: PageView.builder(
+                      controller: _pages,
+                      itemCount: _games.length,
+                      onPageChanged: (index) {
+                        // A flick for every game that slides in.
+                        playSoundFrom(context, GameSound.swipe);
+                        setState(() => _index = index);
+                      },
+                      itemBuilder: (context, index) => _GameCard(
+                        game: _games[index],
+                        onTap: () => _play(_games[index]),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Entrance(
+                  index: 2,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                    ),
+                    child: _GameDetails(
+                      game: _game,
+                      games: _games,
+                      dots: _Dots(count: _games.length, index: _index),
+                      onPlay: () => _play(_game),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 

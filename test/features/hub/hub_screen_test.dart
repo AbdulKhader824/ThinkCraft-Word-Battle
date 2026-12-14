@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:thinkcraft_word_battle/app/router.dart';
 import 'package:thinkcraft_word_battle/core/widgets/game_button.dart';
 import 'package:thinkcraft_word_battle/features/hub/game_catalog.dart';
+import 'package:thinkcraft_word_battle/features/hub/party_room_tab.dart';
 import 'package:thinkcraft_word_battle/services/sound_service.dart';
 
 import '../../fakes.dart';
@@ -188,5 +189,29 @@ void main() {
 
     expect(find.text('Truth or Dare'), findsOneWidget);
     expect(find.text('Just one phone needed'), findsOneWidget);
+  });
+
+  testWidgets('the Party Room tab opens, and Games or Back return', (
+    tester,
+  ) async {
+    await pumpGame(tester);
+    await goToHome(tester);
+
+    await tester.tap(find.text('Party Room'));
+    await tester.pumpAndSettle();
+    expect(find.text(PartyRoomTab.comingSoon), findsOneWidget);
+    expect(buttonLabelled('Play'), findsNothing);
+
+    await tester.tap(find.text('Games'));
+    await tester.pumpAndSettle();
+    expect(buttonLabelled('Play'), findsOneWidget);
+
+    // Back from Party Room goes to Games, not out of the app.
+    await tester.tap(find.text('Party Room'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(buttonLabelled('Play'), findsOneWidget);
+    expect(currentRoute(tester), AppRoutes.home);
   });
 }

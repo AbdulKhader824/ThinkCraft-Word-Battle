@@ -165,13 +165,17 @@ class GameScreen extends StatelessWidget {
 /// Screens with their own layout, such as a fixed header above a scrolling
 /// list, use this directly instead of [GameScreen].
 class GameFrame extends StatelessWidget {
-  const GameFrame({super.key, required this.child});
+  const GameFrame({super.key, required this.child, this.bottomBar});
 
   final Widget child;
+
+  /// Shown along the bottom, outside the safe area, such as the hub's tabs.
+  final Widget? bottomBar;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      bottomNavigationBar: bottomBar,
       body: GameBackground(
         child: SafeArea(
           child: Center(
