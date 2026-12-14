@@ -323,9 +323,6 @@ class _GameDetails extends StatelessWidget {
   final Widget dots;
   final VoidCallback onPlay;
 
-  /// The outlined title's line, raised side and outline.
-  static const _titleOutline = 2.5;
-
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
@@ -333,12 +330,7 @@ class _GameDetails extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final scaler = MediaQuery.textScalerOf(context);
-        final titleSize = scaler.scale(AppText.title.fontSize ?? 30);
-        final titleHeight =
-            _tallest(context, ['Ag'], AppText.title, width) +
-            titleSize * Title3D.depthRatio +
-            _titleOutline * 2;
+        final titleHeight = _tallest(context, ['Ag'], AppText.title, width);
         final taglineHeight = _tallest(
           context,
           games.map((g) => g.tagline),
@@ -406,11 +398,12 @@ class _GameDetails extends StatelessWidget {
                 child: Center(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Title3D(
+                    // Plain bold navy: the picture above is colourful
+                    // enough, and the rainbow letters stay for the logo.
+                    child: Text(
                       game.name,
                       textAlign: TextAlign.center,
                       style: AppText.title,
-                      outlineWidth: _titleOutline,
                     ),
                   ),
                 ),

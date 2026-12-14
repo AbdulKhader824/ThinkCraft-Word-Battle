@@ -156,7 +156,8 @@ time, as wide and tall as the screen allows (3:4, a thin navy border), and
 swiping slides the next one in; there is no crown, fan or sparkles any
 more. The header has a small picture of the pals, "PlayPals" (`Title3D`)
 with the tagline, and a rounded-square settings button. Below the card:
-the game's name, tagline, players line, the page dots and Play. The name,
+the game's name in plain bold navy (rainbow letters are kept for the
+PlayPals logo), tagline, players line, the page dots and Play. The name,
 tagline and players line keep the height of the tallest any game needs,
 so Play never moves while swiping. Each game's start screen is a `GameStartScreen`: the name fixed at the top,
 the buttons pinned at the bottom (How to Play last), and between them the
