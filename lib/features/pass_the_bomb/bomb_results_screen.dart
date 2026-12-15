@@ -15,6 +15,7 @@ import '../../models/player.dart';
 import '../../services/pass_the_bomb/bomb_providers.dart';
 import '../../services/rules/bomb_rules.dart';
 import '../../services/sound_service.dart';
+import '../party/back_to_room.dart';
 import '../gameplay/leave_game_guard.dart';
 import 'bomb_play_screen.dart';
 
@@ -53,6 +54,7 @@ class _BombResultsScreenState extends ConsumerState<BombResultsScreen> {
 
     final places = BombRules.places(room);
     final isHost = room.host.id == myId;
+    final inParty = playingInParty(ref);
 
     return LeaveGameGuard(
       leave: service.leaveRoom,
@@ -106,22 +108,26 @@ class _BombResultsScreenState extends ConsumerState<BombResultsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      GameButton(
-                        label: isHost
-                            ? 'New Game'
-                            : 'Host can start a New Game',
-                        icon: Icons.replay_rounded,
-                        compact: true,
-                        onPressed: isHost ? service.newGame : null,
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      GameButton(
-                        label: 'Return Home',
-                        icon: Icons.home_rounded,
-                        style: GameButtonStyle.sky,
-                        compact: true,
-                        onPressed: service.leaveRoom,
-                      ),
+                      if (inParty)
+                        const BackToRoomButton()
+                      else ...[
+                        GameButton(
+                          label: isHost
+                              ? 'New Game'
+                              : 'Host can start a New Game',
+                          icon: Icons.replay_rounded,
+                          compact: true,
+                          onPressed: isHost ? service.newGame : null,
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        GameButton(
+                          label: 'Return Home',
+                          icon: Icons.home_rounded,
+                          style: GameButtonStyle.sky,
+                          compact: true,
+                          onPressed: service.leaveRoom,
+                        ),
+                      ],
                     ],
                   ),
                 ),

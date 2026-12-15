@@ -17,6 +17,7 @@ import '../../services/most_likely/most_likely_providers.dart';
 import '../../services/rules/drawing_rules.dart';
 import '../../services/sound_service.dart';
 import '../gameplay/leave_game_guard.dart';
+import '../party/back_to_room.dart';
 
 /// The leaderboard every few questions, with Next Round; after the last
 /// question, the winner and everyone's titles.
@@ -135,7 +136,9 @@ class _MostLikelyResultsScreenState
                     AppSpacing.md,
                     AppSpacing.sm,
                   ),
-                  child: room.isGameOver
+                  child: room.isGameOver && playingInParty(ref)
+                      ? const BackToRoomButton()
+                      : room.isGameOver
                       ? Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [

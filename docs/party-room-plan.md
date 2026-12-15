@@ -51,9 +51,14 @@ update (build 6).
   game's own JSON (`PartyGames` in `lib/services/rules/party_games.dart`),
   so phase 4 hands them straight to the game; Start shows "comes next"
   until then.
-- [ ] **4. Playing the games**, one at a time: Pass the Bomb, Most Likely
+- [x] **4. Playing the games**, one at a time: Pass the Bomb, Most Likely
   To..., The Impostor, Guess the Drawing, then Word Battle. Start moves
-  everyone into the game; Game Over gets Back to room.
+  everyone into the game; Game Over gets Back to room. Built: each game
+  travels inside the room's own connection as a channel
+  (`lib/services/party/party_channel.dart`); every game's App service
+  implements `PartyGame` (`hostInParty`, `joinInParty`), and starts by
+  itself once every phone has joined (or after 15 seconds with those who
+  did), skipping its own lobby.
 - [ ] **5. Edge cases and polish.** Joining mid-game waits in the lobby;
   drops and rejoins; the host leaving closes the room; too few players
   after a game; the relay's 2-hour room limit; music; large text and small

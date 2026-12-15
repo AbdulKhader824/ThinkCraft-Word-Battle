@@ -6,10 +6,13 @@ import '../nearby/nearby_discovery.dart';
 import '../nearby/nearby_link.dart';
 import '../online/online_rooms.dart';
 import '../online/relay.dart';
+import 'party_channel.dart';
 import 'party_client.dart';
 import 'party_engine.dart';
+import 'party_game.dart';
 import 'party_host.dart';
 import 'party_service.dart';
+import '../rules/party_games.dart';
 
 /// The Party Room service the app uses. A room this phone hosts lives in
 /// [engine], with a [PartyHost] so friends' phones can join, and a nearby
@@ -26,6 +29,8 @@ class AppPartyService implements PartyService {
     this.online,
     this.onNotice,
     this.nearbyWait = const Duration(seconds: 3),
+    this.games = const {},
+    this.startWithin = partyStartWithin,
   }) {
     _engineRoom = engine.roomChanges.listen((_) {
       if (_hosting) _publish(room);
@@ -50,6 +55,18 @@ class AppPartyService implements PartyService {
   /// How long joining listens for the room being announced nearby before
   /// it looks online instead. Rooms are announced about once a second.
   final Duration nearbyWait;
+
+  /// The games this room can play, by id, such as 'pass_the_bomb'.
+  final Map<String, PartyGame> games;
+
+  /// How long a game waits for every phone to join before it starts.
+  final Duration startWithin;
+
+  /// The game being played on this phone, and the room's game number it
+  /// belongs to, so a phone joins each game once.
+  PartyGame? _game;
+  int _joinedMatch = 0;
+  StreamSubscription<Object?>? _gameRoom;
 
   final _changes = StreamController<PartyRoom?>.broadcast();
   late final StreamSubscription<PartyRoom?> _engineRoom;
@@ -83,6 +100,11 @@ class AppPartyService implements PartyService {
 
   void _publish(PartyRoom? room) {
     if (!_changes.isClosed) _changes.add(room);
+    if (room == null) {
+      unawaited(_leaveGame());
+    } else if (!_hosting) {
+      unawaited(_followHost(room));
+    }
     unawaited(_announce(room));
     if (room == null) unawaited(_stop());
   }
@@ -277,6 +299,95 @@ class AppPartyService implements PartyService {
   @override
   Future<void> setReady(bool ready) async {
     if (!_hosting) await _client?.setReady(ready);
+  }
+
+  @override
+  bool get inGame => _game != null;
+
+  @override
+  Future<void> startGame() async {
+    final room = engine.room;
+    final game = room?.game;
+    final host = _host;
+    if (!_hosting || room == null || game == null || host == null) return;
+    final party = games[game];
+    if (party == null || !PartyGames.canStart(room)) return;
+
+    // The game's server is ready before friends hear the game started, so
+    // their phones find it there.
+    final server = ChannelServer();
+    host.games = server;
+    final playing = {
+      for (final player in room.players)
+        if (!room.isAway(player.id)) player.id,
+    };
+    final me = room.host;
+    await party.hostInParty(
+      server: server,
+      code: room.code,
+      hostName: me.name,
+      avatarIndex: me.avatarIndex,
+      capacity: room.capacity,
+      settings: room.settings ?? PartyGames.defaults(game),
+      expected: playing.length,
+      online: _isOnline,
+      startWithin: startWithin,
+    );
+    _watchGame(party);
+    engine.startGame();
+  }
+
+  /// A friend's phone: when the host starts a game this phone plays in,
+  /// join it.
+  Future<void> _followHost(PartyRoom room) async {
+    final client = _client;
+    final myId = client?.localPlayerId;
+    final me = room.playerOrNull(myId);
+    final party = games[room.game];
+    if (client == null || me == null || party == null) return;
+    if (!room.isPlaying || !room.playingIds.contains(me.id)) return;
+    if (room.match == _joinedMatch) return;
+    _joinedMatch = room.match;
+    try {
+      _watchGame(party);
+      await party.joinInParty(
+        connect: (_, _) => client.openChannel(),
+        code: room.code,
+        playerName: me.name,
+        avatarIndex: me.avatarIndex,
+        online: _isOnline,
+      );
+    } on Object {
+      // This phone missed the game; it waits in the room for the next.
+      _game = null;
+    }
+  }
+
+  /// Notices the game ending on this phone. On the host's phone that ends
+  /// it for the room, and everyone gets ready for the next one.
+  void _watchGame(PartyGame party) {
+    _game = party;
+    unawaited(_gameRoom?.cancel());
+    _gameRoom = party.roomChanges.listen((_) {
+      if (party.room != null || !identical(_game, party)) return;
+      _game = null;
+      unawaited(_gameRoom?.cancel());
+      _gameRoom = null;
+      if (_hosting) {
+        final server = _host?.games;
+        _host?.games = null;
+        unawaited(server?.close());
+        engine.endGame();
+      }
+    });
+  }
+
+  @override
+  Future<void> backToRoom() => _leaveGame();
+
+  Future<void> _leaveGame() async {
+    final party = _game;
+    if (party != null && party.room != null) await party.leaveRoom();
   }
 
   @override

@@ -104,6 +104,7 @@ class PartyEngine {
             if (player.id != playerId) player,
         ],
         awayIds: {...room.awayIds}..remove(playerId),
+        playingIds: {...room.playingIds}..remove(playerId),
       ),
     );
   }
@@ -111,7 +112,7 @@ class PartyEngine {
   /// The host is choosing a game, or stopped choosing.
   void setPicking(bool picking) {
     final room = _room;
-    if (room == null || room.picking == picking) return;
+    if (room == null || room.picking == picking || room.isPlaying) return;
     _publish(room.copyWith(picking: picking));
   }
 
@@ -119,7 +120,7 @@ class PartyEngine {
   /// again, since they agreed to play something else.
   void pickGame(String game, Map<String, Object?> settings) {
     final room = _room;
-    if (room == null) return;
+    if (room == null || room.isPlaying) return;
     PartyGames.check(game, settings);
     _publish(
       room.copyWith(
@@ -139,12 +140,47 @@ class PartyEngine {
     final room = _room;
     final player = room?.playerOrNull(playerId);
     if (room == null || player == null || player.isHost) return;
-    if (room.game == null || player.isReady == ready) return;
+    if (room.game == null || room.isPlaying || player.isReady == ready) {
+      return;
+    }
     _publish(
       room.copyWith(
         players: [
           for (final p in room.players)
             p.id == playerId ? p.copyWith(isReady: ready) : p,
+        ],
+      ),
+    );
+  }
+
+  /// The host starts the picked game with everyone here, and returns who
+  /// plays. Throws if it can't start yet.
+  Set<String> startGame() {
+    final room = _room;
+    if (room == null || room.isPlaying || !PartyGames.canStart(room)) {
+      throw StateError('The game can not start yet.');
+    }
+    final playing = {
+      for (final player in room.players)
+        if (!room.isAway(player.id)) player.id,
+    };
+    _publish(
+      room.copyWith(playingIds: playing, match: room.match + 1, picking: false),
+    );
+    return playing;
+  }
+
+  /// The game is over, or was ended: everyone is back in the room, and
+  /// gets ready again for whatever is next.
+  void endGame() {
+    final room = _room;
+    if (room == null || !room.isPlaying) return;
+    _publish(
+      room.copyWith(
+        playingIds: const {},
+        players: [
+          for (final player in room.players)
+            player.isHost ? player : player.copyWith(isReady: false),
         ],
       ),
     );

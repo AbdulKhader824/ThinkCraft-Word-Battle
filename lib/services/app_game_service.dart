@@ -13,6 +13,8 @@ import 'nearby/nearby_host.dart';
 import 'nearby/nearby_link.dart';
 import 'online/online_rooms.dart';
 import 'online/relay.dart';
+import 'party/party_game.dart';
+import 'rules/party_games.dart';
 
 /// The game service the app uses. It hands each game to the right place:
 ///
@@ -25,7 +27,7 @@ import 'online/relay.dart';
 ///   ([online]) instead of Wi-Fi, and aren't announced.
 ///
 /// Screens only see [GameService], so none of this reaches them.
-class AppGameService implements GameService {
+class AppGameService implements GameService, PartyGame {
   AppGameService({
     required this.engine,
     required this.finder,
@@ -63,6 +65,12 @@ class AppGameService implements GameService {
   NearbyHost? _host;
   NearbyClientService? _client;
   bool _announcing = false;
+
+  /// True while playing inside a Party Room, whose code and connection
+  /// this game borrows, so it isn't announced on its own.
+  bool _inParty = false;
+  StreamSubscription<Room?>? _partyStart;
+  Timer? _partyStartTimer;
 
   /// Where friends can reach a room this phone hosts, for typing in if
   /// it doesn't show up by itself. Null when not hosting.
@@ -161,7 +169,25 @@ class AppGameService implements GameService {
         : connect;
 
     await _leaveCurrent();
-    final client = NearbyClientService(connect: link);
+    await _join(
+      connect: link,
+      address: address,
+      port: port,
+      roomCode: roomCode,
+      playerName: playerName,
+      avatarIndex: avatarIndex,
+    );
+  }
+
+  Future<void> _join({
+    required NearbyConnector connect,
+    required String address,
+    required int port,
+    required String roomCode,
+    required String playerName,
+    required int avatarIndex,
+  }) async {
+    final client = NearbyClientService(connect: connect);
     // Switch over before joining, so the room the host sends straight after
     // its welcome isn't missed.
     _client = client;
@@ -198,6 +224,7 @@ class AppGameService implements GameService {
   Future<void> _announce(Room? room) async {
     final wanted =
         _host != null &&
+        !_inParty &&
         room != null &&
         room.mode == RoomMode.nearby &&
         room.phase == GamePhase.lobby &&
@@ -229,6 +256,11 @@ class AppGameService implements GameService {
   }
 
   Future<void> _stopNearby() async {
+    _inParty = false;
+    _partyStartTimer?.cancel();
+    _partyStartTimer = null;
+    unawaited(_partyStart?.cancel());
+    _partyStart = null;
     final host = _host;
     final client = _client;
     _host = null;
@@ -245,6 +277,75 @@ class AppGameService implements GameService {
       client.dispose();
       if (identical(_active, client)) _active = engine;
     }
+  }
+
+  @override
+  Future<void> hostInParty({
+    required NearbyServer server,
+    required String code,
+    required String hostName,
+    required int avatarIndex,
+    required int capacity,
+    required Map<String, Object?> settings,
+    required int expected,
+    required bool online,
+    Duration startWithin = partyStartWithin,
+  }) async {
+    await _leaveCurrent();
+    _active = engine;
+    _host = NearbyHost(engine: engine, server: server)..start();
+    _inParty = true;
+    await engine.createRoom(
+      playerName: hostName,
+      playerCount: capacity,
+      avatarIndex: avatarIndex,
+      settings: PartyGames.wordBattleSettings(settings),
+      mode: online ? RoomMode.online : RoomMode.nearby,
+      code: code,
+    );
+    _partyStart = engine.roomChanges.listen((_) => _startForParty(expected));
+    _partyStartTimer = Timer(startWithin, () => _startForParty(0));
+  }
+
+  /// Starts the Party Room's game once [expected] players are here (0:
+  /// now, with whoever came). Too few players closes it.
+  void _startForParty(int expected) {
+    final room = engine.room;
+    if (room == null || room.phase != GamePhase.lobby) return;
+    if (room.players.length < expected) return;
+    _partyStartTimer?.cancel();
+    _partyStartTimer = null;
+    unawaited(_partyStart?.cancel());
+    _partyStart = null;
+    for (final player in room.players) {
+      if (!player.isHost && !player.isReady) {
+        engine.setReadyFor(player.id, true);
+      }
+    }
+    if (engine.room?.canStart ?? false) {
+      unawaited(engine.startRound());
+    } else {
+      unawaited(leaveRoom());
+    }
+  }
+
+  @override
+  Future<void> joinInParty({
+    required NearbyConnector connect,
+    required String code,
+    required String playerName,
+    required int avatarIndex,
+    required bool online,
+  }) async {
+    await _leaveCurrent();
+    await _join(
+      connect: connect,
+      address: '',
+      port: 0,
+      roomCode: code,
+      playerName: playerName,
+      avatarIndex: avatarIndex,
+    );
   }
 
   @override

@@ -13,6 +13,9 @@ import 'package:thinkcraft_word_battle/services/party/app_party_service.dart';
 import 'package:thinkcraft_word_battle/services/party/party_client.dart';
 import 'package:thinkcraft_word_battle/services/party/party_engine.dart';
 import 'package:thinkcraft_word_battle/services/rules/party_games.dart';
+import 'package:thinkcraft_word_battle/services/pass_the_bomb/app_bomb_service.dart';
+import 'package:thinkcraft_word_battle/services/pass_the_bomb/bomb_engine.dart';
+import 'package:thinkcraft_word_battle/models/bomb_room.dart';
 import 'package:thinkcraft_word_battle/models/player_profile.dart';
 
 import '../../fakes.dart';
@@ -23,7 +26,8 @@ import '../../memory_relay.dart';
 /// test; [friendPhone] makes other phones.
 class _World {
   _World() {
-    service = phone(seed: 1);
+    bomb = bombPhone(1);
+    service = phone(seed: 1, bomb: bomb);
   }
 
   final server = MemoryServer();
@@ -32,20 +36,35 @@ class _World {
   final relay = MemoryRelay();
   late final AppPartyService service;
 
-  AppPartyService phone({required int seed}) => AppPartyService(
-    engine: PartyEngine(random: Random(seed)),
+  /// The Pass the Bomb service of the phone under test.
+  late final AppBombService bomb;
+
+  AppBombService bombPhone(int seed) => AppBombService(
+    engine: BombEngine(random: Random(seed)),
     finder: finder,
     beacon: beacon,
     startServer: () async => server,
     connect: server.connect,
     findAddress: () async => '192.168.1.5',
-    online: OnlineRooms(
-      openSocket: relay.open,
-      relay: Uri.parse('wss://relay.example'),
-      random: Random(seed),
-    ),
-    nearbyWait: const Duration(milliseconds: 50),
   );
+
+  AppPartyService phone({required int seed, AppBombService? bomb}) =>
+      AppPartyService(
+        engine: PartyEngine(random: Random(seed)),
+        finder: finder,
+        beacon: beacon,
+        startServer: () async => server,
+        connect: server.connect,
+        findAddress: () async => '192.168.1.5',
+        online: OnlineRooms(
+          openSocket: relay.open,
+          relay: Uri.parse('wss://relay.example'),
+          random: Random(seed),
+        ),
+        nearbyWait: const Duration(milliseconds: 50),
+        games: {PartyGames.passTheBomb: bomb ?? bombPhone(seed)},
+        startWithin: const Duration(seconds: 2),
+      );
 
   /// A friend's phone joins the room this phone hosts nearby.
   Future<PartyClient> friendJoins(WidgetTester tester, String name) async {
@@ -110,6 +129,7 @@ Future<void> _createRoom(WidgetTester tester, {bool online = false}) async {
 
 void main() {
   _layoutTests();
+  _playTests();
 
   testWidgets('the host opens a room, sees friends arrive, and leaving '
       'closes it', (tester) async {
@@ -309,8 +329,21 @@ void main() {
       () => find.text('Everyone is ready!').evaluate().isNotEmpty,
     );
     expect(_enabled(tester, 'party-start'), isTrue);
-    await tapAndSettle(tester, find.byKey(const ValueKey('party-start')));
-    expect(find.text(PartyLobbyScreen.startSoon), findsOneWidget);
+    // Riya here is a bare room client with no games, so her phone can't
+    // join: after the wait the game gives up, with too few players, and
+    // everyone is back in the room.
+    await _tapAndWait(
+      tester,
+      find.byKey(const ValueKey('party-start')),
+      () => world.service.room!.isPlaying,
+    );
+    expect(riya.room!.isPlaying, isTrue);
+    for (var i = 0; i < 100 && world.service.room!.isPlaying; i++) {
+      await _waitFor(tester, () => false);
+    }
+    await tester.pumpAndSettle();
+    expect(world.service.room!.isPlaying, isFalse);
+    expect(currentRoute(tester), AppRoutes.partyLobby);
   });
 
   testWidgets('a friend sees the host picking, then gets ready', (
@@ -372,6 +405,134 @@ void main() {
     expect(host.room!.playerOrNull(me)!.isReady, isTrue);
     expect(buttonLabelled('Not Ready'), findsOneWidget);
     expect(find.text('Waiting for Sam to start...'), findsOneWidget);
+
+    await tester.runAsync(host.leaveRoom);
+    await _waitFor(tester, () => currentRoute(tester) == AppRoutes.home);
+    host.dispose();
+  });
+}
+
+void _playTests() {
+  testWidgets('Start takes everyone into the game, and leaving it goes back '
+      'to the room', (tester) async {
+    final world = _World();
+    await pumpGame(tester, party: world.service, bomb: world.bomb);
+    await goToHome(tester);
+    await _createRoom(tester, online: true);
+
+    // A friend's phone, with its own Pass the Bomb, joins with the code.
+    final friendBomb = world.bombPhone(2);
+    final friend = world.phone(seed: 2, bomb: friendBomb);
+    await tester.runAsync(
+      () => friend.joinRoom(
+        playerName: 'Riya',
+        avatarIndex: 3,
+        roomCode: world.service.room!.code,
+      ),
+    );
+    await _waitFor(tester, () => world.service.room!.players.length == 2);
+    await tester.runAsync(
+      () => world.service.pickGame(
+        PartyGames.passTheBomb,
+        PartyGames.defaults(PartyGames.passTheBomb),
+      ),
+    );
+    await _waitFor(tester, () => friend.room?.game != null);
+    await tester.runAsync(() => friend.setReady(true));
+    await _waitFor(
+      tester,
+      () => find.text('Everyone is ready!').evaluate().isNotEmpty,
+    );
+
+    await _tapAndWait(
+      tester,
+      find.byKey(const ValueKey('party-start')),
+      () => currentRoute(tester) == AppRoutes.bombPlay,
+    );
+    expect(currentRoute(tester), AppRoutes.bombPlay);
+    expect(friendBomb.room, isNotNull);
+    expect(friendBomb.room!.phase, isNot(BombPhase.lobby));
+
+    // Leaving the game mid-way: as the host, that ends it for everyone,
+    // and the room stays, ready for the next game.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await _tapAndWait(
+      tester,
+      buttonLabelled('Leave Game'),
+      () => currentRoute(tester) == AppRoutes.partyLobby,
+    );
+    expect(currentRoute(tester), AppRoutes.partyLobby);
+    await _waitFor(tester, () => friendBomb.room == null);
+    expect(friendBomb.room, isNull);
+    expect(world.service.room!.isPlaying, isFalse);
+    expect(friend.room!.isPlaying, isFalse);
+    expect(find.text('Waiting for Riya to get ready...'), findsOneWidget);
+
+    await tester.runAsync(world.service.leaveRoom);
+    await tester.pumpAndSettle();
+    friend.dispose();
+  });
+
+  testWidgets('a friend\'s phone follows the host into the game and back', (
+    tester,
+  ) async {
+    final world = _World();
+    final hostBomb = world.bombPhone(7);
+    final host = world.phone(seed: 7, bomb: hostBomb);
+    await tester.runAsync(
+      () => host.createRoom(
+        playerName: 'Sam',
+        avatarIndex: 1,
+        capacity: 4,
+        online: true,
+      ),
+    );
+    await pumpGame(
+      tester,
+      party: world.service,
+      bomb: world.bomb,
+      profiles: MemoryProfileStore(const PlayerProfile(name: 'Riya')),
+    );
+    await goToHome(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('party-code')),
+      host.room!.code,
+    );
+    await _tapAndWait(
+      tester,
+      buttonLabelled('Join'),
+      () => currentRoute(tester) == AppRoutes.partyLobby,
+    );
+    await tester.runAsync(
+      () => host.pickGame(
+        PartyGames.passTheBomb,
+        PartyGames.defaults(PartyGames.passTheBomb),
+      ),
+    );
+    await _waitFor(
+      tester,
+      () => buttonLabelled("I'm Ready").evaluate().isNotEmpty,
+    );
+    await _tapAndWait(
+      tester,
+      buttonLabelled("I'm Ready"),
+      () => PartyGames.canStart(host.room!),
+    );
+
+    await tester.runAsync(host.startGame);
+    await _waitFor(tester, () => currentRoute(tester) == AppRoutes.bombPlay);
+    expect(currentRoute(tester), AppRoutes.bombPlay);
+
+    // The host goes back to the room: so does this phone.
+    await tester.runAsync(host.backToRoom);
+    await _waitFor(tester, () => currentRoute(tester) == AppRoutes.partyLobby);
+    expect(currentRoute(tester), AppRoutes.partyLobby);
+    await _waitFor(
+      tester,
+      () => find.text('Tap Ready when you are.').evaluate().isNotEmpty,
+    );
+    expect(find.text('Tap Ready when you are.'), findsOneWidget);
 
     await tester.runAsync(host.leaveRoom);
     await _waitFor(tester, () => currentRoute(tester) == AppRoutes.home);

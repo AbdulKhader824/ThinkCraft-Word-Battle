@@ -410,18 +410,39 @@ final routerProvider = Provider<GoRouter>((ref) {
       // otherwise Word Battle does, and sends the other games' screens
       // home.
       if (drawingPhase.value != null) {
+        if (inParty.value && drawingPhase.value == DrawingPhase.lobby) {
+          return partyRedirect(location, inRoom: true);
+        }
         return drawingRedirect(location, drawingPhase.value);
       }
       if (impostorPhase.value != null) {
+        if (inParty.value && impostorPhase.value == ImpostorPhase.lobby) {
+          return partyRedirect(location, inRoom: true);
+        }
         return impostorRedirect(location, impostorPhase.value);
       }
       if (mostLikelyPhase.value != null) {
+        if (inParty.value && mostLikelyPhase.value == MostLikelyPhase.lobby) {
+          return partyRedirect(location, inRoom: true);
+        }
         return mostLikelyRedirect(location, mostLikelyPhase.value);
       }
       if (bombPhase.value != null) {
+        // A game started from a Party Room skips its own lobby: the room
+        // waits while everyone's phone joins.
+        if (inParty.value && bombPhase.value == BombPhase.lobby) {
+          return partyRedirect(location, inRoom: true);
+        }
         return bombRedirect(location, bombPhase.value);
       }
-      if (inParty.value) return partyRedirect(location, inRoom: true);
+      if (inParty.value) {
+        // Word Battle started from the Party Room; its lobby is skipped.
+        final wordBattle = phase.value;
+        if (wordBattle != null && wordBattle != GamePhase.lobby) {
+          return gameRedirect(location, wordBattle);
+        }
+        return partyRedirect(location, inRoom: true);
+      }
       return partyRedirect(location, inRoom: false) ??
           drawingRedirect(location, null) ??
           impostorRedirect(location, null) ??

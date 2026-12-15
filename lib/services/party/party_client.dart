@@ -4,6 +4,7 @@ import '../../models/party_room.dart';
 import '../game_service.dart';
 import '../nearby/nearby_link.dart';
 import '../nearby/refusal.dart';
+import 'party_channel.dart';
 import 'party_codec.dart';
 
 /// Sits in a friend's Party Room from a guest's phone. The host's phone
@@ -30,6 +31,9 @@ class PartyClient {
   int? _port;
   bool _ended = false;
   Completer<void>? _greeting;
+
+  /// The open channel to the game the room is playing, if any.
+  ChannelLink? _channel;
 
   PartyRoom? get room => _room;
 
@@ -86,6 +90,11 @@ class PartyClient {
 
   void _handle(Map<String, Object?> message) {
     switch (message['t']) {
+      case ChannelMessage.data:
+        _channel?.deliver(message['m']! as Map<String, Object?>);
+      case ChannelMessage.close:
+        _channel?.end();
+        _channel = null;
       case PartyMessage.welcome:
         _playerId = message['id']! as String;
         final greeting = _greeting;
@@ -106,7 +115,14 @@ class PartyClient {
   }
 
   Future<void> _onDropped(NearbyLink link) async {
+    if (identical(_channel?.carrier, link)) {
+      _channel?.end();
+      _channel = null;
+    }
     if (_ended || link != _link || _room == null) return;
+    // Let go of the dead connection, so a game can't open a channel on it
+    // while the room reconnects.
+    _link = null;
     for (var attempt = 0; attempt < reconnectTries; attempt++) {
       await Future<void>.delayed(reconnectGap);
       if (_ended) return;
@@ -133,11 +149,24 @@ class PartyClient {
 
   void _end() {
     _ended = true;
+    _channel?.end();
+    _channel = null;
     final link = _link;
     _link = null;
     unawaited(_subscription?.cancel());
     if (link != null) unawaited(link.close());
     if (_room != null) _publish(null);
+  }
+
+  /// Opens a channel to the game the room is playing, for that game's
+  /// client to use as its connection. Throws while the room's own
+  /// connection is down, so the game's client tries again later.
+  Future<NearbyLink> openChannel() async {
+    final link = _link;
+    if (link == null || _ended) throw StateError('Not connected.');
+    final old = _channel;
+    if (old != null) await old.close();
+    return _channel = ChannelLink(link);
   }
 
   Future<void> setReady(bool ready) async {

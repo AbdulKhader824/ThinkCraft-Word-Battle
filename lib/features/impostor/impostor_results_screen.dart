@@ -18,6 +18,7 @@ import '../../services/rules/drawing_rules.dart';
 import '../../services/rules/impostor_rules.dart';
 import '../../services/sound_service.dart';
 import '../gameplay/leave_game_guard.dart';
+import '../party/back_to_room.dart';
 
 /// What happened in the round and the leaderboard, with Next Round; after
 /// the last round, the winner and the awards.
@@ -127,7 +128,9 @@ class _ImpostorResultsScreenState extends ConsumerState<ImpostorResultsScreen> {
                     AppSpacing.md,
                     AppSpacing.sm,
                   ),
-                  child: room.isGameOver
+                  child: room.isGameOver && playingInParty(ref)
+                      ? const BackToRoomButton()
+                      : room.isGameOver
                       ? Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [

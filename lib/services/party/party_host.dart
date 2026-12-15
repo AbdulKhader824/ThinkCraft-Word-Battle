@@ -4,6 +4,7 @@ import '../../models/party_room.dart';
 import '../game_service.dart';
 import '../nearby/nearby_link.dart';
 import '../nearby/refusal.dart';
+import 'party_channel.dart';
 import 'party_codec.dart';
 import 'party_engine.dart';
 
@@ -17,6 +18,13 @@ class PartyHost {
 
   /// Each connected guest phone, and which player it is.
   final _guests = <NearbyLink, String>{};
+
+  /// The game being played, which guests' channels connect to. Null when
+  /// nobody is playing.
+  ChannelServer? games;
+
+  /// Each guest phone's open channel to the game.
+  final _channels = <NearbyLink, ChannelLink>{};
   final _subscriptions = <StreamSubscription<Object?>>[];
 
   void start() {
@@ -45,6 +53,7 @@ class PartyHost {
     unawaited(
       link.done.then((_) {
         subscription.cancel();
+        _channels.remove(link)?.end();
         final playerId = _guests.remove(link);
         // The host may only notice an old connection died after the player
         // is already back on a new one. Then they aren't away.
@@ -62,6 +71,10 @@ class PartyHost {
       return;
     }
     switch (message['t']) {
+      case ChannelMessage.data:
+        _toGame(link, message['m']! as Map<String, Object?>);
+      case ChannelMessage.close:
+        _channels.remove(link)?.end();
       case PartyMessage.ready:
         engine.setReady(playerId, message['value'] == true);
       case PartyMessage.leave:
@@ -69,6 +82,29 @@ class PartyHost {
         engine.removePlayer(playerId);
         unawaited(link.close());
     }
+  }
+
+  /// A guest's message for the game: it opens their channel if it isn't
+  /// open, as if they had just connected to the game.
+  void _toGame(NearbyLink link, Map<String, Object?> message) {
+    var channel = _channels[link];
+    final games = this.games;
+    if (channel == null) {
+      if (games == null || games.isClosed) {
+        // No game is on: hang up, so their phone stops waiting.
+        link.send({'t': ChannelMessage.close});
+        return;
+      }
+      final opened = games.accept(link);
+      channel = opened;
+      _channels[link] = opened;
+      unawaited(
+        opened.done.then((_) {
+          if (identical(_channels[link], opened)) _channels.remove(link);
+        }),
+      );
+    }
+    channel.deliver(message);
   }
 
   /// The first message from a new connection: a new player joining, or a

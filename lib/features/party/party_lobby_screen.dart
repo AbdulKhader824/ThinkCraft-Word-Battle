@@ -28,10 +28,6 @@ class PartyLobbyScreen extends ConsumerWidget {
       'Friends open PlayPals, type this code under "Have a room code?" and '
       'tap Join.';
 
-  /// Shown when the host taps Start, until games start inside the room
-  /// (phase 4).
-  static const startSoon = 'Starting the game from the room comes next!';
-
   static Future<void> confirmLeave(BuildContext context, WidgetRef ref) async {
     final service = ref.read(partyServiceProvider);
     final isHost = service.room?.playerOrNull(service.localPlayerId)?.isHost;
@@ -106,7 +102,7 @@ class PartyLobbyScreen extends ConsumerWidget {
               PickedGameCard(
                 game: game,
                 settings: room.settings ?? PartyGames.defaults(game),
-                onChange: me.isHost
+                onChange: me.isHost && !room.isPlaying
                     ? () => context.push(AppRoutes.partyPick)
                     : null,
               ),
@@ -159,7 +155,13 @@ class _LobbyAction extends ConsumerWidget {
 
     final String hint;
     final Widget? button;
-    if (here.length < PartyRoom.minPlayers) {
+    if (game != null && room.isPlaying) {
+      final name = GameCatalog.byId(game).name;
+      hint = service.inGame
+          ? 'Starting $name...'
+          : '$name is on. You can play the next game!';
+      button = null;
+    } else if (here.length < PartyRoom.minPlayers) {
       hint = 'Waiting for friends to join...';
       button = isHost ? const _PickButton(onPressed: null) : null;
     } else if (isHost) {
@@ -180,13 +182,7 @@ class _LobbyAction extends ConsumerWidget {
           key: const ValueKey('party-start'),
           label: 'Start',
           icon: Icons.play_arrow_rounded,
-          onPressed: PartyGames.canStart(room)
-              ? () => showGameMessage(
-                  context,
-                  title: 'Almost there!',
-                  message: PartyLobbyScreen.startSoon,
-                )
-              : null,
+          onPressed: PartyGames.canStart(room) ? service.startGame : null,
         );
       }
     } else if (game == null) {

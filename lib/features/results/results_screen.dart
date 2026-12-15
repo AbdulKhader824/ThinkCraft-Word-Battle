@@ -20,6 +20,7 @@ import '../../services/rules/scoring_rules.dart';
 import '../../services/sound_service.dart';
 import '../gameplay/category_style.dart';
 import '../gameplay/leave_game_guard.dart';
+import '../party/back_to_room.dart';
 
 /// The leaderboard. One [AnimationController] runs the whole entrance: the
 /// trophy pops in, then each player slides in a little after the one above,
@@ -154,7 +155,9 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                   // Every round must be played, so only the final results
                   // offer a way home. Before that, everyone presses Next
                   // Round, and the panel shows who has.
-                  child: room.isFinalRound
+                  child: room.isFinalRound && playingInParty(ref)
+                      ? const BackToRoomButton()
+                      : room.isFinalRound
                       ? _ResultActions(
                           // Only the host can start everyone on a new game.
                           nextLabel: room.host.id == service.localPlayerId

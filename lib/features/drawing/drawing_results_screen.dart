@@ -17,6 +17,7 @@ import '../../services/drawing/drawing_providers.dart';
 import '../../services/rules/drawing_rules.dart';
 import '../../services/sound_service.dart';
 import '../gameplay/leave_game_guard.dart';
+import '../party/back_to_room.dart';
 
 /// The leaderboard after each round, and at the end of the game.
 class DrawingResultsScreen extends ConsumerStatefulWidget {
@@ -109,7 +110,9 @@ class _DrawingResultsScreenState extends ConsumerState<DrawingResultsScreen> {
                     AppSpacing.md,
                     AppSpacing.sm,
                   ),
-                  child: room.isGameOver
+                  child: room.isGameOver && playingInParty(ref)
+                      ? const BackToRoomButton()
+                      : room.isGameOver
                       ? Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [

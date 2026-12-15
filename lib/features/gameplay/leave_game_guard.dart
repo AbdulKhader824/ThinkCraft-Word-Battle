@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/widgets/game_dialog.dart';
 import '../../services/game_providers.dart';
+import '../../services/party/party_providers.dart';
 
 /// Asks before leaving, then leaves the room. The router notices the room
 /// has gone and takes the player home.
@@ -14,10 +15,20 @@ Future<void> confirmLeaveGame(
   Future<void> Function()? leave,
 }) async {
   final leaveRoom = leave ?? ref.read(gameServiceProvider).leaveRoom;
+  // A game played in a Party Room ends back in the room, not home.
+  final party = ref.read(partyServiceProvider);
+  final inParty = party.room?.isPlaying ?? false;
+  final isPartyHost =
+      party.room?.playerOrNull(party.localPlayerId)?.isHost ?? false;
   final confirmed = await showGameConfirm(
     context,
     title: 'Leave the game?',
-    message: 'You will leave this room and lose your progress.',
+    message: !inParty
+        ? 'You will leave this room and lose your progress.'
+        : isPartyHost
+        ? 'This ends the game for everyone, and you all go back to the '
+              'Party Room.'
+        : "You'll go back to the Party Room and miss the rest of this game.",
     confirmLabel: 'Leave Game',
     cancelLabel: 'Keep Playing',
   );

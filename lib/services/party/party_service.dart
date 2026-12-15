@@ -49,6 +49,16 @@ abstract interface class PartyService {
   /// A guest is ready to play the picked game, or not any more.
   Future<void> setReady(bool ready);
 
+  /// Whether this phone is in the game being played (or joining it).
+  bool get inGame;
+
+  /// The host starts the picked game: every phone here moves into it.
+  Future<void> startGame();
+
+  /// Leaves the game being played, back to the room. The host doing this
+  /// ends the game for everyone.
+  Future<void> backToRoom();
+
   /// Leaves the room. The host leaving closes it for everyone.
   Future<void> leaveRoom();
 

@@ -1,8 +1,8 @@
 import 'player.dart';
 
 /// A Party Room: friends gathered with one code, who play game after game
-/// together. The host's phone keeps the room; the games themselves arrive
-/// arrive in phase 4 (see docs/party-room-plan.md).
+/// together. The host's phone keeps the room; while a game is played, it
+/// runs alongside the room on the same connection.
 class PartyRoom {
   PartyRoom({
     required this.code,
@@ -12,8 +12,11 @@ class PartyRoom {
     this.game,
     Map<String, Object?>? settings,
     this.picking = false,
+    Set<String> playingIds = const {},
+    this.match = 0,
   }) : players = List.unmodifiable(players),
        awayIds = Set.unmodifiable(awayIds),
+       playingIds = Set.unmodifiable(playingIds),
        settings = settings == null ? null : Map.unmodifiable(settings);
 
   final String code;
@@ -35,6 +38,16 @@ class PartyRoom {
 
   /// True while the host is choosing a game, so friends know to wait.
   final bool picking;
+
+  /// The players in the game being played, the host included; empty when
+  /// nobody is playing.
+  final Set<String> playingIds;
+
+  /// How many games have started in this room, so a phone can tell a new
+  /// game from the one it already joined.
+  final int match;
+
+  bool get isPlaying => playingIds.isNotEmpty;
 
   /// The smallest room: a host and one friend.
   static const minPlayers = 2;
@@ -58,6 +71,8 @@ class PartyRoom {
     String? game,
     Map<String, Object?>? settings,
     bool? picking,
+    Set<String>? playingIds,
+    int? match,
   }) {
     return PartyRoom(
       code: code,
@@ -67,6 +82,8 @@ class PartyRoom {
       game: game ?? this.game,
       settings: settings ?? this.settings,
       picking: picking ?? this.picking,
+      playingIds: playingIds ?? this.playingIds,
+      match: match ?? this.match,
     );
   }
 }

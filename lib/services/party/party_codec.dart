@@ -40,6 +40,8 @@ abstract final class PartyCodec {
     'game': room.game,
     'settings': room.settings,
     'picking': room.picking,
+    'playing': room.playingIds.toList(),
+    'match': room.match,
   };
 
   static PartyRoom decode(Map<String, Object?> json) {
@@ -54,6 +56,11 @@ abstract final class PartyCodec {
       game: json['game'] as String?,
       settings: json['settings'] as Map<String, Object?>?,
       picking: json['picking'] as bool? ?? false,
+      playingIds: {
+        for (final id in json['playing'] as List<Object?>? ?? const [])
+          id! as String,
+      },
+      match: json['match'] as int? ?? 0,
     );
   }
 

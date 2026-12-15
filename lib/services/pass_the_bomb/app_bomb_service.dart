@@ -6,6 +6,8 @@ import '../nearby/nearby_discovery.dart';
 import '../nearby/nearby_link.dart';
 import '../online/online_rooms.dart';
 import '../online/relay.dart';
+import '../party/party_game.dart';
+import '../rules/party_games.dart';
 import 'bomb_client.dart';
 import 'bomb_engine.dart';
 import 'bomb_host.dart';
@@ -15,7 +17,7 @@ import 'bomb_service.dart';
 /// [engine], with a [BombHost] so friends' phones can play, and is
 /// announced with a [RoomBeacon] while in the lobby. Joining a friend's
 /// room uses a [BombClient].
-class AppBombService implements BombService {
+class AppBombService implements BombService, PartyGame {
   AppBombService({
     required this.engine,
     required this.finder,
@@ -55,6 +57,12 @@ class AppBombService implements BombService {
   bool _announcing = false;
   String? _hostAddress;
   bool _isOnline = false;
+
+  /// True while playing inside a Party Room, whose code and connection
+  /// this game borrows, so it isn't announced on its own.
+  bool _inParty = false;
+  StreamSubscription<BombRoom?>? _partyStart;
+  Timer? _partyStartTimer;
 
   bool get _hosting => _host != null;
 
@@ -170,7 +178,27 @@ class AppBombService implements BombService {
         : connect;
 
     await _leaveCurrent();
-    final client = BombClient(connect: link);
+    await _join(
+      connect: link,
+      address: address,
+      port: port,
+      roomCode: roomCode,
+      playerName: playerName,
+      avatarIndex: avatarIndex,
+      online: online,
+    );
+  }
+
+  Future<void> _join({
+    required NearbyConnector connect,
+    required String address,
+    required int port,
+    required String roomCode,
+    required String playerName,
+    required int avatarIndex,
+    required bool online,
+  }) async {
+    final client = BombClient(connect: connect);
     _client = client;
     _isOnline = online;
     _clientRoom = client.roomChanges.listen((room) {
@@ -196,6 +224,7 @@ class AppBombService implements BombService {
     final wanted =
         _hosting &&
         !_isOnline &&
+        !_inParty &&
         room != null &&
         room.phase == BombPhase.lobby &&
         room.emptySeats > 0;
@@ -242,6 +271,11 @@ class AppBombService implements BombService {
   }
 
   Future<void> _stop() async {
+    _inParty = false;
+    _partyStartTimer?.cancel();
+    _partyStartTimer = null;
+    unawaited(_partyStart?.cancel());
+    _partyStart = null;
     final host = _host;
     _host = null;
     _hostAddress = null;
@@ -252,6 +286,75 @@ class AppBombService implements BombService {
     }
     await host?.stop();
     await _dropClient();
+  }
+
+  @override
+  Future<void> hostInParty({
+    required NearbyServer server,
+    required String code,
+    required String hostName,
+    required int avatarIndex,
+    required int capacity,
+    required Map<String, Object?> settings,
+    required int expected,
+    required bool online,
+    Duration startWithin = partyStartWithin,
+  }) async {
+    await _leaveCurrent();
+    _host = BombHost(engine: engine, server: server)..start();
+    _isOnline = online;
+    _inParty = true;
+    engine.createRoom(
+      hostName: hostName,
+      avatarIndex: avatarIndex,
+      capacity: capacity,
+      settings: PartyGames.bombSettings(settings),
+      code: code,
+    );
+    _partyStart = engine.roomChanges.listen((_) => _startForParty(expected));
+    _partyStartTimer = Timer(startWithin, () => _startForParty(0));
+  }
+
+  /// Starts the Party Room's game once [expected] players are here (0:
+  /// now, with whoever came). Too few players closes it.
+  void _startForParty(int expected) {
+    final room = engine.room;
+    if (room == null || room.phase != BombPhase.lobby) return;
+    if (room.players.length < expected) return;
+    _partyStartTimer?.cancel();
+    _partyStartTimer = null;
+    unawaited(_partyStart?.cancel());
+    _partyStart = null;
+    for (final player in room.players) {
+      if (!player.isHost) engine.setReady(player.id, true);
+    }
+    if (engine.room?.canStart ?? false) {
+      engine.startGame(BombEngine.hostId);
+    } else {
+      unawaited(leaveRoom());
+    }
+  }
+
+  @override
+  Future<void> joinInParty({
+    required NearbyConnector connect,
+    required String code,
+    required String playerName,
+    required int avatarIndex,
+    required bool online,
+  }) async {
+    await _leaveCurrent();
+    _inParty = true;
+    await _join(
+      connect: connect,
+      address: '',
+      port: 0,
+      roomCode: code,
+      playerName: playerName,
+      avatarIndex: avatarIndex,
+      online: online,
+    );
+    _inParty = true;
   }
 
   @override
