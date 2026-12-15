@@ -4,10 +4,15 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 
-/// The hub's two tabs.
+/// The hub's two tabs: games played in a room, each on their own phone,
+/// and games for one phone passed around.
 enum HubTab {
-  games('Games', Icons.sports_esports_outlined, Icons.sports_esports_rounded),
-  partyRoom('Party Room', Icons.cottage_outlined, Icons.cottage_rounded);
+  partyRoom(
+    'Party Room',
+    Icons.celebration_outlined,
+    Icons.celebration_rounded,
+  ),
+  onePhone('One Phone', Icons.smartphone_outlined, Icons.smartphone_rounded);
 
   const HubTab(this.label, this.icon, this.selectedIcon);
 

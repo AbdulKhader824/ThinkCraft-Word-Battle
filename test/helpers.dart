@@ -109,8 +109,21 @@ Future<void> goToHome(WidgetTester tester) async {
 /// Goes from the hub into Word Battle, where Create and Join Room are.
 Future<void> goToWordBattle(WidgetTester tester) async {
   await goToHome(tester);
-  await tapAndSettle(tester, buttonLabelled('Play'));
+  await openGameTile(tester, 'word_battle');
 }
+
+/// Scrolls the hub's open tab to a game's tile, then taps it.
+Future<void> openGameTile(WidgetTester tester, String id) async {
+  await tester.scrollUntilVisible(
+    gameTile(id),
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tapAndSettle(tester, gameTile(id));
+}
+
+/// A game's tile on the hub.
+Finder gameTile(String id) => find.byKey(ValueKey('game-$id'));
 
 /// Scrolls a widget into view, then taps it.
 ///

@@ -1,7 +1,7 @@
 # PlayPals
 
-A Flutter party-game app, "Play together. Anywhere." It opens on a game hub,
-a swipeable shelf of 7 game cards, all playable: Word Battle ("Think fast.
+A Flutter party-game app, "Play together. Anywhere." It opens on a game hub
+with two tabs (Party Room and One Phone) holding 7 games, all playable: Word Battle ("Think fast.
 Find unique words."), Guess the Drawing, The Impostor, Most Likely To...,
 Truth or Dare, Pass the Bomb and Dumb Charades. Eight more ideas wait off
 the hub in `GameCatalog.later`.
@@ -151,15 +151,20 @@ stacks of shadows, which were slow. Wrap anything that animates forever in a
 
 Game hub: `GameCatalog.games` lists the hub's games (and `GameCatalog.later` the ideas off it) with their name, tagline,
 devices and card picture (3:4, `assets/images/games/<id>.webp`). A game
-becomes playable by giving it a `route`. The hub shows one big card at a
-time, as wide and tall as the screen allows (3:4, a thin navy border), and
-swiping slides the next one in; there is no crown, fan or sparkles any
-more. The header has a small picture of the pals, "PlayPals" (`Title3D`)
-with the tagline, and a rounded-square settings button. Below the card:
-the game's name in plain bold navy (rainbow letters are kept for the
-PlayPals logo), tagline, players line, the page dots and Play. The name,
-tagline and players line keep the height of the tallest any game needs,
-so Play never moves while swiping. Each game's start screen is a `GameStartScreen`: the name fixed at the top,
+becomes playable by giving it a `route`. The header has a small picture of the pals, "PlayPals" (`Title3D`)
+with the tagline, and a rounded-square settings button. Below it, two
+tabs along the bottom (`HubTab`; Back from One Phone returns to Party
+Room). Party Room (`PartyRoomTab`, `GameCatalog.partyGames`, every phone):
+a card with the pals, "One room for all your games" and Create Room, a
+"Have a room code?" box with Join, a Practice Word Battle with bots link,
+and the games as a grid. One Phone (`OnePhoneTab`,
+`GameCatalog.onePhoneGames`): the pass-around games as a grid. Grids are
+`GameGrid`: two 3:4 tiles to a row, the picture in a navy frame with the
+name on a cream band, in plain bold navy (rainbow letters are kept for the
+PlayPals logo); a tile opens the game's start screen. The Party Room
+itself (one room, the host picks game after game) is being built in
+phases (`docs/party-room-plan.md`): until it is, Create Room and Join only
+say it's coming. Each game's start screen is a `GameStartScreen`: the name fixed at the top,
 the buttons pinned at the bottom (How to Play last), and between them the
 game's card picture, which grows to fill the room, its tagline and quick
 fact chips (`GameFact`, such as "3-8 players"). Every titled `GameScreen`
@@ -240,7 +245,7 @@ These settle conflicts and gaps in the briefs.
 | Orientation | Portrait only, set in the Android manifest and in `main.dart` |
 | Categories | 15: Animal, Bird, Place, Person Name, Celebrity, Movie, Cartoon, Food, Vegetable, Flower, Thing, Vehicle, Sport, Game and Brand, in that order everywhere. Create Room starts with four picked (`Category.startingPicks`: Animal, Bird, Place, Person Name); the standard game, used when a room doesn't say (such as a practice bot host's), is the classic six (`Category.defaults`: Animal, Place, Person Name, Movie, Food, Brand); the rest are picked on Create Room, two to a row. Names travel between phones, so they never change. With more than 7 in a room, the answer screen's step row scrolls and follows the current step. Related categories (Animal and Bird, Person Name and Celebrity, Movie and Cartoon, Food and Vegetable, Sport and Game, Brand and Vehicle) are never used for a bot's deliberately wrong answer. The bots' words for the newer nine are in `lib/services/word_bank_more.dart`; a few letters have none (a vegetable with X), and a bot leaves those blank |
 | Room settings | The host picks 1, 3, 5 or 10 rounds (default 3), a 30, 60 or 90 second timer (default 90) and any of the categories (at least 1, default Animal, Bird, Place and Person Name) on Create Room; `GameSettings` validates them |
-| Sound effects | Original tones made by `tool/generate_sounds.py`; on by default with a switch in Settings; they mix with other audio instead of pausing it; votes and Lock In play their own sound instead of the button pop; a card flick plays as each game slides into the middle of the hub |
+| Sound effects | Original tones made by `tool/generate_sounds.py`; on by default with a switch in Settings; they mix with other audio instead of pausing it; votes and Lock In play their own sound instead of the button pop |
 | Background music | Original looping tunes made by `tool/generate_music.py` (OGG, in `assets/music/`): one for the hub and menus, and one for each game with its own feel (Word Battle quick, Guess the Drawing dreamy, The Impostor sneaky, Most Likely To... a game show, Truth or Dare drums, Pass the Bomb hurried ticking, Dumb Charades a bouncy mime show with festival drum fills). Rewriting a file gives it a new random OGG stream number, so restore tunes that didn't change rather than committing them. A game's tune starts with its lobby (Truth or Dare and Dumb Charades: their play screen) and lasts to its results; everywhere else, including a game's start, Create and Join screens, has the menu tune. Quiet (35% volume) and mixed with other audio, paused while the app is in the background. A Music switch in Settings (on by default, `PlayerProfile.musicOn`) works straight away. `BackgroundMusic` in `app.dart` picks the tune with `musicForRoute`; tests use `FakeMusicPlayer` |
 | Shorter timers | Bot answer times scale with the timer, and the ring turns yellow at a third and red at a ninth of the time left |
 | Joined rooms | Guests play by the host's settings; the practice bot host uses the standard 3 rounds and all categories |

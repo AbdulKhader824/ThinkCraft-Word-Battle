@@ -45,6 +45,19 @@ class GameInfo {
 }
 
 abstract final class GameCatalog {
+  /// Games where everyone plays on their own phone, in a room: the Party
+  /// Room tab.
+  static List<GameInfo> get partyGames => [
+    for (final game in games)
+      if (game.devices == GameDevices.everyPhone) game,
+  ];
+
+  /// Games for one phone passed around: the One Phone tab.
+  static List<GameInfo> get onePhoneGames => [
+    for (final game in games)
+      if (game.devices == GameDevices.onePhone) game,
+  ];
+
   /// The card picture of the hub game that opens [route].
   static String pictureFor(String route) =>
       games.firstWhere((game) => game.route == route).picture;
