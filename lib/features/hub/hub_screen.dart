@@ -253,12 +253,21 @@ class _GameCard extends StatelessWidget {
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(AppRadius.card),
-                      child: Image.asset(
-                        game.picture,
-                        fit: BoxFit.cover,
-                        gaplessPlayback: true,
-                        excludeFromSemantics: true,
-                        filterQuality: FilterQuality.medium,
+                      // Decoded once at the card's real size, so nothing is
+                      // stretched again on every frame while it slides,
+                      // which made fine lines in the picture shimmer.
+                      child: LayoutBuilder(
+                        builder: (context, box) => Image.asset(
+                          game.picture,
+                          fit: BoxFit.cover,
+                          gaplessPlayback: true,
+                          excludeFromSemantics: true,
+                          filterQuality: FilterQuality.medium,
+                          cacheWidth:
+                              (box.maxWidth *
+                                      MediaQuery.devicePixelRatioOf(context))
+                                  .round(),
+                        ),
                       ),
                     ),
                   ),

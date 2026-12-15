@@ -3,8 +3,10 @@
 The originals are 3:4 PNGs, named either like "01_word_battle.png" (the
 number is dropped) or by the game's title, like "Word Battle.png" (see
 TITLES). Either way that one becomes assets/images/games/word_battle.webp.
-On a phone a card is at most about 600 pixels wide, so they're resized to
-600x800 WebP, cropped from the middle if the shape is a little off. A game
+The hub shows one card across the screen, about 900 real pixels wide on a
+typical phone, so they're resized to 900x1200 WebP (a smaller picture,
+stretched, made fine lines shimmer while swiping), cropped from the middle
+if the shape is a little off. A game
 whose picture isn't in the folder keeps its own. The source folder is only
 read.
 
@@ -21,7 +23,7 @@ from PIL import Image, ImageOps
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "images",
                    "games")
-SIZE = (600, 800)
+SIZE = (900, 1200)
 NAME = re.compile(r"^\d+_([a-z0-9_]+)\.png$")
 
 # Pictures named by the game's title, as the picture maker saves them.
