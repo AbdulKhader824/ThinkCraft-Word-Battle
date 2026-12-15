@@ -80,7 +80,7 @@ class _HubScreenState extends State<HubScreen> {
         // readable size.
         final fullHeight =
             (constraints.maxWidth - AppSpacing.md * 2) * 4 / 3 +
-            _GameCard.shadowRoom;
+            _GameCard.shadowRoom * 2;
         final tallest = math.max(200.0, constraints.maxHeight * 0.56);
         final shelfHeight = math.min(fullHeight, tallest);
 
@@ -94,7 +94,7 @@ class _HubScreenState extends State<HubScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Entrance(child: _Header(onSettings: _openSettings)),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppSpacing.xxs),
                 Entrance(
                   index: 1,
                   fromScale: 0.92,
@@ -108,9 +108,12 @@ class _HubScreenState extends State<HubScreen> {
                         playSoundFrom(context, GameSound.swipe);
                         setState(() => _index = index);
                       },
-                      itemBuilder: (context, index) => _GameCard(
-                        game: _games[index],
-                        onTap: () => _play(_games[index]),
+                      // Each card repaints alone while the cards slide.
+                      itemBuilder: (context, index) => RepaintBoundary(
+                        child: _GameCard(
+                          game: _games[index],
+                          onTap: () => _play(_games[index]),
+                        ),
                       ),
                     ),
                   ),
@@ -204,7 +207,9 @@ class _Header extends StatelessWidget {
 class _GameCard extends StatelessWidget {
   const _GameCard({required this.game, required this.onTap});
 
-  /// Room below the card for its shadow.
+  /// Room above and below the card for its shadow. The swipe area cuts off
+  /// whatever pokes out of it, so without room above, the top of the
+  /// shadow was cut in a straight line that showed while swiping.
   static const shadowRoom = AppSpacing.sm;
 
   final GameInfo game;
@@ -220,7 +225,7 @@ class _GameCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.md,
-            0,
+            shadowRoom,
             AppSpacing.md,
             shadowRoom,
           ),
