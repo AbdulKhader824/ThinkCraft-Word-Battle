@@ -1,22 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/router.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../services/sound_service.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/constants/app_constants.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/game_button.dart';
+import '../../core/widgets/game_card.dart';
 import '../../core/widgets/game_dialog.dart';
 import '../../core/widgets/game_screen.dart';
+import '../../core/widgets/game_text_field.dart';
 import '../../models/party_room.dart';
 import '../../models/room.dart';
 import '../../services/game_service.dart';
 import '../../services/party/party_providers.dart';
 import '../../services/profile_store.dart';
 import '../../services/rules/room_input_rules.dart';
-import '../../services/sound_service.dart';
-import '../../core/widgets/player_avatar.dart';
 import '../lobby/room_form_widgets.dart';
 
 /// Opens a Party Room on this phone, for friends nearby or online. The
@@ -101,36 +104,32 @@ class _PartyCreateScreenState extends ConsumerState<PartyCreateScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _WhiteCard(
+            GameCard(
+              sticker: SvgPicture.asset(AppAssets.pencil, width: 56),
+              foldedCorner: true,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Your name', style: AppText.label),
-                  const SizedBox(height: AppSpacing.xs),
-                  _NameField(
+                  GameTextField(
+                    label: 'Your name',
+                    hint: 'Type your name',
                     controller: _nameController,
-                    avatarIndex: ref.watch(profileProvider).avatarIndex,
-                    onSubmitted: _submit,
+                    validator: RoomInputRules.validateName,
+                    textInputAction: TextInputAction.done,
+                    inputFormatters: [
+                      LengthLimitingTextInputFormatter(
+                        RoomInputRules.maxNameLength,
+                      ),
+                    ],
+                    onSubmitted: (_) => _submit(),
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  Text('Who are you playing with?', style: AppText.label),
-                  const SizedBox(height: AppSpacing.xs),
-                  for (final (mode, icon, title, detail) in _modes) ...[
-                    _ModeOption(
-                      key: ValueKey('mode-${mode.name}'),
-                      icon: icon,
-                      title: title,
-                      detail: detail,
-                      selected: _mode == mode,
-                      onTap: () {
-                        if (_mode == mode) return;
-                        playSoundFrom(context, GameSound.select);
-                        setState(() => _mode = mode);
-                      },
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                  ],
-                  const SizedBox(height: AppSpacing.md),
+                  RoomModePicker(
+                    selected: _mode,
+                    allowPractice: false,
+                    onChanged: (mode) => setState(() => _mode = mode),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
                   Row(
                     children: [
                       Expanded(
@@ -151,185 +150,16 @@ class _PartyCreateScreenState extends ConsumerState<PartyCreateScreen> {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            _InfoNote(online: _online),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-const _modes = [
-  (
-    RoomMode.nearby,
-    Icons.wifi_rounded,
-    'Friends nearby',
-    'Same Wi-Fi or your hotspot',
-  ),
-  (
-    RoomMode.online,
-    Icons.public_rounded,
-    'Friends online',
-    'Anywhere, with internet',
-  ),
-];
-
-/// A plain white card with soft corners and a light shadow.
-class _WhiteCard extends StatelessWidget {
-  const _WhiteCard({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.navy.withValues(alpha: 0.10),
-            blurRadius: AppSpacing.md,
-            offset: const Offset(0, AppSpacing.xxs),
-          ),
-        ],
-      ),
-      child: child,
-    );
-  }
-}
-
-/// The name box, with the player's character at its start.
-class _NameField extends StatelessWidget {
-  const _NameField({
-    required this.controller,
-    required this.avatarIndex,
-    required this.onSubmitted,
-  });
-
-  final TextEditingController controller;
-  final int avatarIndex;
-  final VoidCallback onSubmitted;
-
-  OutlineInputBorder _border(Color color, double width) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(AppRadius.small),
-    borderSide: BorderSide(color: color, width: width),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    return TextFormField(
-      controller: controller,
-      validator: RoomInputRules.validateName,
-      textCapitalization: TextCapitalization.words,
-      textInputAction: TextInputAction.done,
-      autocorrect: false,
-      enableSuggestions: false,
-      inputFormatters: [
-        LengthLimitingTextInputFormatter(RoomInputRules.maxNameLength),
-      ],
-      onFieldSubmitted: (_) => onSubmitted(),
-      style: AppText.input,
-      decoration: InputDecoration(
-        hintText: 'Type your name',
-        hintStyle: AppText.input.copyWith(color: AppColors.navySoft),
-        errorStyle: AppText.bodySmall.copyWith(color: AppColors.invalid),
-        errorMaxLines: 2,
-        filled: true,
-        fillColor: AppColors.background,
-        prefixIcon: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-          child: PlayerAvatar(index: avatarIndex, size: 40),
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm,
-          vertical: AppSpacing.md,
-        ),
-        enabledBorder: _border(AppColors.outline, 2),
-        focusedBorder: _border(AppColors.navy, 2.5),
-        errorBorder: _border(AppColors.invalid, 2),
-        focusedErrorBorder: _border(AppColors.invalid, 2.5),
-      ),
-    );
-  }
-}
-
-/// One way to play: an icon in a circle, its name and a line about it.
-/// The chosen one is tinted mint with a check.
-class _ModeOption extends StatelessWidget {
-  const _ModeOption({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.detail,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String detail;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(AppRadius.small);
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '$title. $detail',
-      excludeSemantics: true,
-      child: Material(
-        color: selected
-            ? AppColors.mint.withValues(alpha: 0.22)
-            : AppColors.background,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: BorderSide(
-            color: selected ? AppColors.mintDeep : AppColors.outline,
-            width: selected ? 2.5 : 1.5,
-          ),
-        ),
-        child: InkWell(
-          borderRadius: radius,
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 20,
-                    backgroundColor: selected
-                        ? AppColors.mint
-                        : AppColors.outline,
-                    child: Icon(icon, color: AppColors.navy, size: 22),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(title, style: AppText.label),
-                        Text(detail, style: AppText.bodySmall),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Icon(
-                    selected
-                        ? Icons.check_circle_rounded
-                        : Icons.radio_button_unchecked_rounded,
-                    color: selected ? AppColors.mintDeep : AppColors.outline,
-                    size: 28,
-                  ),
-                ],
+            if (_online)
+              const OnlineModeNote()
+            else
+              const NearbyModeNote(
+                text:
+                    'Friends join on the same Wi-Fi, or turn on your hotspot '
+                    'and let them connect to it. Then they type the room '
+                    'code and tap Join.',
               ),
-            ),
-          ),
+          ],
         ),
       ),
     );
@@ -357,7 +187,8 @@ class _CountPill extends StatelessWidget {
   }
 }
 
-/// Room sizes as flat tiles, four to a row. The chosen one is mint with a
+/// Room sizes as plain tiles, four to a row: no candy colours or crown,
+/// which made a simple choice look busy. The chosen one is mint with a
 /// darker lip, like the main buttons.
 class _CountGrid extends StatelessWidget {
   const _CountGrid({required this.selected, required this.onChanged});
@@ -456,47 +287,6 @@ class _CountTile extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// How friends get in, for the chosen way to play.
-class _InfoNote extends StatelessWidget {
-  const _InfoNote({required this.online});
-
-  final bool online;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.sky.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppColors.sky.withValues(alpha: 0.4)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            online ? Icons.public_rounded : Icons.wifi_rounded,
-            color: AppColors.navy,
-            size: 26,
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              online
-                  ? 'Share your 6-letter room code. Friends join from '
-                        'anywhere with internet.'
-                  : 'Friends join on the same Wi-Fi, or turn on your '
-                        'hotspot and let them connect to it. Then they type '
-                        'the room code and tap Join.',
-              style: AppText.bodySmall,
-            ),
-          ),
-        ],
       ),
     );
   }
