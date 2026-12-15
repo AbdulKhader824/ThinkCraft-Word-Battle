@@ -4,9 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/router.dart';
-import '../../services/sound_service.dart';
-import '../../core/theme/app_text.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/game_button.dart';
@@ -130,21 +127,20 @@ class _PartyCreateScreenState extends ConsumerState<PartyCreateScreen> {
                     onChanged: (mode) => setState(() => _mode = mode),
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text('How many players?', style: AppText.label),
-                      ),
-                      _CountPill(count: _playerCount),
+                  PlainNumberPicker(
+                    label: 'How many players?',
+                    options: [
+                      for (
+                        var count = PartyRoom.minPlayers;
+                        count <= RoomInputRules.maxPlayers;
+                        count++
+                      )
+                        count,
                     ],
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  _CountGrid(
                     selected: _playerCount,
-                    onChanged: (count) {
-                      playSoundFrom(context, GameSound.select);
-                      setState(() => _playerCount = count);
-                    },
+                    onChanged: (count) => setState(() => _playerCount = count),
+                    keyPrefix: 'player-count',
+                    unit: 'players',
                   ),
                 ],
               ),
@@ -160,132 +156,6 @@ class _PartyCreateScreenState extends ConsumerState<PartyCreateScreen> {
                     'code and tap Join.',
               ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CountPill extends StatelessWidget {
-  const _CountPill({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xxs,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.mint.withValues(alpha: 0.22),
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-      ),
-      child: Text('$count players', style: AppText.bodySmall),
-    );
-  }
-}
-
-/// Room sizes as plain tiles, four to a row: no candy colours or crown,
-/// which made a simple choice look busy. The chosen one is mint with a
-/// darker lip, like the main buttons.
-class _CountGrid extends StatelessWidget {
-  const _CountGrid({required this.selected, required this.onChanged});
-
-  final int selected;
-  final ValueChanged<int> onChanged;
-
-  static const _perRow = 4;
-
-  @override
-  Widget build(BuildContext context) {
-    final counts = [
-      for (
-        var count = PartyRoom.minPlayers;
-        count <= RoomInputRules.maxPlayers;
-        count++
-      )
-        count,
-    ];
-    return Column(
-      children: [
-        for (var start = 0; start < counts.length; start += _perRow) ...[
-          if (start > 0) const SizedBox(height: AppSpacing.xs),
-          Row(
-            children: [
-              for (var i = start; i < start + _perRow; i++) ...[
-                if (i > start) const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: i < counts.length
-                      ? _CountTile(
-                          count: counts[i],
-                          selected: counts[i] == selected,
-                          onTap: () => onChanged(counts[i]),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              ],
-            ],
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _CountTile extends StatelessWidget {
-  const _CountTile({
-    required this.count,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final int count;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(AppRadius.small);
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '$count players',
-      excludeSemantics: true,
-      child: Container(
-        key: ValueKey('player-count-$count'),
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          boxShadow: selected
-              ? const [
-                  BoxShadow(color: AppColors.mintDeep, offset: Offset(0, 4)),
-                ]
-              : null,
-        ),
-        margin: EdgeInsets.only(bottom: selected ? 0 : 4),
-        child: Material(
-          color: selected ? AppColors.mint : AppColors.background,
-          shape: RoundedRectangleBorder(
-            borderRadius: radius,
-            side: selected
-                ? BorderSide.none
-                : const BorderSide(color: AppColors.outline, width: 1.5),
-          ),
-          child: InkWell(
-            borderRadius: radius,
-            onTap: onTap,
-            child: SizedBox(
-              height: AppSizes.minTapTarget,
-              child: Center(
-                child: Text(
-                  '$count',
-                  style: AppText.heading,
-                  textScaler: TextScaler.noScaling,
-                ),
-              ),
-            ),
-          ),
         ),
       ),
     );

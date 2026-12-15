@@ -1,14 +1,18 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:thinkcraft_word_battle/app/app.dart';
 import 'package:thinkcraft_word_battle/app/router.dart';
+import 'package:thinkcraft_word_battle/core/widgets/game_button.dart';
 import 'package:thinkcraft_word_battle/features/party/party_lobby_screen.dart';
 import 'package:thinkcraft_word_battle/services/nearby/nearby_link.dart';
 import 'package:thinkcraft_word_battle/services/online/online_rooms.dart';
 import 'package:thinkcraft_word_battle/services/party/app_party_service.dart';
 import 'package:thinkcraft_word_battle/services/party/party_client.dart';
 import 'package:thinkcraft_word_battle/services/party/party_engine.dart';
+import 'package:thinkcraft_word_battle/services/rules/party_games.dart';
 import 'package:thinkcraft_word_battle/models/player_profile.dart';
 
 import '../../fakes.dart';
@@ -105,6 +109,8 @@ Future<void> _createRoom(WidgetTester tester, {bool online = false}) async {
 }
 
 void main() {
+  _layoutTests();
+
   testWidgets('the host opens a room, sees friends arrive, and leaving '
       'closes it', (tester) async {
     final world = _World();
@@ -127,7 +133,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('2 of 4 players'), findsOneWidget);
     expect(find.text('Riya'), findsOneWidget);
-    expect(find.text(PartyLobbyScreen.pickSoon), findsOneWidget);
+    expect(find.text('Pick a game to play together.'), findsOneWidget);
     expect(riya.room!.players, hasLength(2));
 
     // Back asks first, then closes the room for everyone.
@@ -184,7 +190,7 @@ void main() {
     expect(find.text(code), findsOneWidget);
     expect(find.text('Sam'), findsOneWidget);
     expect(find.text('You'), findsOneWidget);
-    expect(find.text('The host picks a game.'), findsOneWidget);
+    expect(find.text('Sam picks a game.'), findsOneWidget);
     expect(buttonLabelled('Pick a Game'), findsNothing);
     expect(host.room!.players.map((p) => p.name), ['Sam', 'Riya']);
 
@@ -248,4 +254,176 @@ void main() {
     expect(find.textContaining('no room with that code'), findsOneWidget);
     expect(currentRoute(tester), AppRoutes.home);
   });
+
+  testWidgets('the host picks a game and its settings, and starts once '
+      'friends are ready', (tester) async {
+    final world = _World();
+    await pumpGame(tester, party: world.service);
+    await goToHome(tester);
+    await _createRoom(tester);
+    final riya = await world.friendJoins(tester, 'Riya');
+    await tester.pumpAndSettle();
+
+    await tapAndSettle(tester, buttonLabelled('Pick a Game'));
+    expect(currentRoute(tester), AppRoutes.partyPick);
+    await _waitFor(tester, () => riya.room!.picking);
+    expect(riya.room!.picking, isTrue);
+
+    // Two players: games that need three are greyed out and can't be
+    // chosen.
+    final impostor = find.byKey(const ValueKey('game-the_impostor'));
+    await tester.scrollUntilVisible(impostor, 200);
+    await tester.pumpAndSettle();
+    expect(find.text('Needs 3 players'), findsNWidgets(2));
+    await tester.tap(impostor, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(currentRoute(tester), AppRoutes.partyPick);
+
+    final bomb = find.byKey(const ValueKey('game-pass_the_bomb'));
+    await tester.scrollUntilVisible(bomb, 200);
+    await tapAndSettle(tester, bomb);
+    expect(
+      currentRoute(tester),
+      AppRoutes.partySettingsFor(PartyGames.passTheBomb),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('lives-3')));
+    await tester.ensureVisible(find.byKey(const ValueKey('level-hard')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('level-hard')));
+    await _tapAndWait(
+      tester,
+      buttonLabelled('Play This Game'),
+      () => riya.room!.game != null,
+    );
+
+    expect(currentRoute(tester), AppRoutes.partyLobby);
+    expect(riya.room!.picking, isFalse);
+    expect(riya.room!.game, PartyGames.passTheBomb);
+    expect(find.text('Pass the Bomb'), findsOneWidget);
+    expect(find.text('3 lives each · Hard puzzles'), findsOneWidget);
+    expect(find.text('Waiting for Riya to get ready...'), findsOneWidget);
+    expect(_enabled(tester, 'party-start'), isFalse);
+
+    await tester.runAsync(() => riya.setReady(true));
+    await _waitFor(
+      tester,
+      () => find.text('Everyone is ready!').evaluate().isNotEmpty,
+    );
+    expect(_enabled(tester, 'party-start'), isTrue);
+    await tapAndSettle(tester, find.byKey(const ValueKey('party-start')));
+    expect(find.text(PartyLobbyScreen.startSoon), findsOneWidget);
+  });
+
+  testWidgets('a friend sees the host picking, then gets ready', (
+    tester,
+  ) async {
+    final world = _World();
+    final host = world.phone(seed: 7);
+    await tester.runAsync(
+      () => host.createRoom(
+        playerName: 'Sam',
+        avatarIndex: 1,
+        capacity: 4,
+        online: true,
+      ),
+    );
+    await pumpGame(
+      tester,
+      party: world.service,
+      profiles: MemoryProfileStore(const PlayerProfile(name: 'Riya')),
+    );
+    await goToHome(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('party-code')),
+      host.room!.code,
+    );
+    await _tapAndWait(
+      tester,
+      buttonLabelled('Join'),
+      () => currentRoute(tester) == AppRoutes.partyLobby,
+    );
+
+    await tester.runAsync(() => host.setPicking(true));
+    await _waitFor(
+      tester,
+      () => find.text('Sam is picking a game...').evaluate().isNotEmpty,
+    );
+    expect(find.text('Sam is picking a game...'), findsOneWidget);
+
+    await tester.runAsync(
+      () => host.pickGame(
+        PartyGames.guessTheDrawing,
+        PartyGames.defaults(PartyGames.guessTheDrawing),
+      ),
+    );
+    await _waitFor(
+      tester,
+      () => find.text('Guess the Drawing').evaluate().isNotEmpty,
+    );
+    expect(find.text('Guess the Drawing'), findsOneWidget);
+    expect(find.text('Change'), findsNothing);
+    expect(find.text('Tap Ready when you are.'), findsOneWidget);
+
+    final me = world.service.localPlayerId!;
+    await _tapAndWait(
+      tester,
+      buttonLabelled("I'm Ready"),
+      () => host.room!.playerOrNull(me)!.isReady,
+    );
+    expect(host.room!.playerOrNull(me)!.isReady, isTrue);
+    expect(buttonLabelled('Not Ready'), findsOneWidget);
+    expect(find.text('Waiting for Sam to start...'), findsOneWidget);
+
+    await tester.runAsync(host.leaveRoom);
+    await _waitFor(tester, () => currentRoute(tester) == AppRoutes.home);
+    host.dispose();
+  });
 }
+
+void _layoutTests() {
+  for (final (size, textScale) in [
+    (const Size(360, 640), 1.6),
+    (const Size(412, 915), 1.0),
+  ]) {
+    testWidgets('picking and every game\'s settings fit ($size, text '
+        '$textScale)', (tester) async {
+      final world = _World();
+      await pumpGame(
+        tester,
+        party: world.service,
+        size: size,
+        textScale: textScale,
+      );
+      await goToHome(tester);
+      await _createRoom(tester);
+      await world.friendJoins(tester, 'Riya');
+      await tester.pumpAndSettle();
+      final router = ProviderScope.containerOf(
+        tester.element(find.byType(ThinkCraftApp)),
+      ).read(routerProvider);
+
+      router.push(AppRoutes.partyPick);
+      await tester.pumpAndSettle();
+      expect(find.text('Pick a Game'), findsWidgets);
+      for (final game in PartyGames.all) {
+        router.push(AppRoutes.partySettingsFor(game));
+        await tester.pumpAndSettle();
+        expect(buttonLabelled('Play This Game'), findsOneWidget);
+        router.pop();
+        await tester.pumpAndSettle();
+      }
+      // Every game's card fits in the lobby too.
+      for (final game in PartyGames.all) {
+        await tester.runAsync(
+          () => world.service.pickGame(game, PartyGames.defaults(game)),
+        );
+        await _waitFor(tester, () => world.service.room!.game == game);
+        router.go(AppRoutes.partyLobby);
+        await tester.pumpAndSettle();
+        expect(find.byType(PickedGameCard), findsOneWidget);
+      }
+    });
+  }
+}
+
+bool _enabled(WidgetTester tester, String key) =>
+    tester.widget<GameButton>(find.byKey(ValueKey(key))).onPressed != null;

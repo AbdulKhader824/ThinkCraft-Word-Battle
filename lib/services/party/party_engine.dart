@@ -4,6 +4,7 @@ import 'dart:math';
 import '../../models/party_room.dart';
 import '../../models/player.dart';
 import '../game_service.dart';
+import '../rules/party_games.dart';
 import '../rules/room_input_rules.dart';
 
 /// Keeps a Party Room on the host's phone: who is in it, who is away, and
@@ -103,6 +104,48 @@ class PartyEngine {
             if (player.id != playerId) player,
         ],
         awayIds: {...room.awayIds}..remove(playerId),
+      ),
+    );
+  }
+
+  /// The host is choosing a game, or stopped choosing.
+  void setPicking(bool picking) {
+    final room = _room;
+    if (room == null || room.picking == picking) return;
+    _publish(room.copyWith(picking: picking));
+  }
+
+  /// The host picked [game] with [settings]. Everyone else gets ready
+  /// again, since they agreed to play something else.
+  void pickGame(String game, Map<String, Object?> settings) {
+    final room = _room;
+    if (room == null) return;
+    PartyGames.check(game, settings);
+    _publish(
+      room.copyWith(
+        game: game,
+        settings: settings,
+        picking: false,
+        players: [
+          for (final player in room.players)
+            player.isHost ? player : player.copyWith(isReady: false),
+        ],
+      ),
+    );
+  }
+
+  /// A guest is ready to play the picked game, or not any more.
+  void setReady(String playerId, bool ready) {
+    final room = _room;
+    final player = room?.playerOrNull(playerId);
+    if (room == null || player == null || player.isHost) return;
+    if (room.game == null || player.isReady == ready) return;
+    _publish(
+      room.copyWith(
+        players: [
+          for (final p in room.players)
+            p.id == playerId ? p.copyWith(isReady: ready) : p,
+        ],
       ),
     );
   }

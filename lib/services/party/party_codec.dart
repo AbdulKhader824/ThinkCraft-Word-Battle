@@ -16,6 +16,7 @@ abstract final class PartyMessage {
   static const refused = 'refused';
   static const room = 'room';
   static const leave = 'leave';
+  static const ready = 'ready';
   static const closed = 'closed';
   static const removed = 'removed';
 }
@@ -36,6 +37,9 @@ abstract final class PartyCodec {
         },
     ],
     'away': room.awayIds.toList(),
+    'game': room.game,
+    'settings': room.settings,
+    'picking': room.picking,
   };
 
   static PartyRoom decode(Map<String, Object?> json) {
@@ -47,6 +51,9 @@ abstract final class PartyCodec {
           _player(player! as Map<String, Object?>),
       ],
       awayIds: {for (final id in json['away']! as List<Object?>) id! as String},
+      game: json['game'] as String?,
+      settings: json['settings'] as Map<String, Object?>?,
+      picking: json['picking'] as bool? ?? false,
     );
   }
 

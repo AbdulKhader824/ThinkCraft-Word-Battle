@@ -58,6 +58,9 @@ abstract final class GameCatalog {
       if (game.devices == GameDevices.onePhone) game,
   ];
 
+  /// The game with [id], such as 'pass_the_bomb'.
+  static GameInfo byId(String id) => games.firstWhere((game) => game.id == id);
+
   /// The card picture of the hub game that opens [route].
   static String pictureFor(String route) =>
       games.firstWhere((game) => game.route == route).picture;

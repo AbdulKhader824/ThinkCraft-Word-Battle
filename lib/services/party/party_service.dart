@@ -1,4 +1,5 @@
 import '../../models/party_room.dart';
+import '../rules/party_games.dart';
 
 /// Everything the Party Room's screens can ask of it.
 ///
@@ -37,6 +38,16 @@ abstract interface class PartyService {
     required int avatarIndex,
     required String roomCode,
   });
+
+  /// The host is choosing a game, or stopped: friends see who is choosing.
+  Future<void> setPicking(bool picking);
+
+  /// The host picks [game] with its [settings] (as [PartyGames] encodes
+  /// them). Only the host can.
+  Future<void> pickGame(String game, Map<String, Object?> settings);
+
+  /// A guest is ready to play the picked game, or not any more.
+  Future<void> setReady(bool ready);
 
   /// Leaves the room. The host leaving closes it for everyone.
   Future<void> leaveRoom();

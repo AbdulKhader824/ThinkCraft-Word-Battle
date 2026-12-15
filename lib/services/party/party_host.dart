@@ -62,6 +62,8 @@ class PartyHost {
       return;
     }
     switch (message['t']) {
+      case PartyMessage.ready:
+        engine.setReady(playerId, message['value'] == true);
       case PartyMessage.leave:
         _guests.remove(link);
         engine.removePlayer(playerId);

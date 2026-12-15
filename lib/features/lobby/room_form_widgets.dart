@@ -8,6 +8,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/widgets/candy_tile.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/widgets/game_card.dart';
+import '../../models/bomb_room.dart';
 import '../../models/category.dart';
 import '../../models/drawing_room.dart';
 import '../../models/game_settings.dart';
@@ -337,6 +338,50 @@ class WordLevelPicker extends StatelessWidget {
         for (final level in WordLevel.values) ...[
           _ModeOption(
             key: ValueKey('word-level-${level.name}'),
+            icon: _icons[level]!,
+            title: level.label,
+            detail: level.detail,
+            selected: selected == level,
+            onTap: () {
+              if (level == selected) return;
+              playSoundFrom(context, GameSound.select);
+              onChanged(level);
+            },
+          ),
+          const SizedBox(height: AppSpacing.xs),
+        ],
+      ],
+    );
+  }
+}
+
+/// How hard Pass the Bomb's puzzles are.
+class PuzzleLevelPicker extends StatelessWidget {
+  const PuzzleLevelPicker({
+    super.key,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final PuzzleLevel selected;
+  final ValueChanged<PuzzleLevel> onChanged;
+
+  static const _icons = {
+    PuzzleLevel.easy: Icons.sentiment_satisfied_alt_rounded,
+    PuzzleLevel.medium: Icons.calculate_rounded,
+    PuzzleLevel.hard: Icons.local_fire_department_rounded,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('How hard are the puzzles?', style: AppText.label),
+        const SizedBox(height: AppSpacing.xs),
+        for (final level in PuzzleLevel.values) ...[
+          _ModeOption(
+            key: ValueKey('level-${level.name}'),
             icon: _icons[level]!,
             title: level.label,
             detail: level.detail,
@@ -868,6 +913,156 @@ class _CountTile extends StatelessWidget {
         playSoundFrom(context, GameSound.select);
         onTap();
       },
+    );
+  }
+}
+
+/// A number choice as plain tiles, four to a row, with the choice in a
+/// pill beside the label. Simpler than [NumberPicker]'s candy tiles and
+/// crown, for the Party Room's forms.
+class PlainNumberPicker extends StatelessWidget {
+  const PlainNumberPicker({
+    super.key,
+    required this.label,
+    required this.options,
+    required this.selected,
+    required this.onChanged,
+    required this.keyPrefix,
+    required this.unit,
+    this.suffix = '',
+  });
+
+  final String label;
+  final List<int> options;
+  final int selected;
+  final ValueChanged<int> onChanged;
+
+  /// Each tile's key is '$keyPrefix-$number'.
+  final String keyPrefix;
+
+  /// What the numbers count, such as "players", for the pill and screen
+  /// readers.
+  final String unit;
+
+  /// Shown after the number on the tile, such as "s" for seconds.
+  final String suffix;
+
+  static const _perRow = 4;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(label, style: AppText.label)),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: AppSpacing.xxs,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.mint.withValues(alpha: 0.22),
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+              child: Text('$selected $unit', style: AppText.bodySmall),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        for (var start = 0; start < options.length; start += _perRow) ...[
+          if (start > 0) const SizedBox(height: AppSpacing.xs),
+          Row(
+            children: [
+              for (var i = start; i < start + _perRow; i++) ...[
+                if (i > start) const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: i < options.length
+                      ? _PlainTile(
+                          key: ValueKey('$keyPrefix-${options[i]}'),
+                          text: '${options[i]}$suffix',
+                          label: '${options[i]} $unit',
+                          selected: options[i] == selected,
+                          onTap: () {
+                            if (options[i] == selected) return;
+                            playSoundFrom(context, GameSound.select);
+                            onChanged(options[i]);
+                          },
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// One plain tile. The chosen one is mint with a darker lip, like the
+/// main buttons.
+class _PlainTile extends StatelessWidget {
+  const _PlainTile({
+    super.key,
+    required this.text,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String text;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(AppRadius.small);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: selected
+              ? const [
+                  BoxShadow(color: AppColors.mintDeep, offset: Offset(0, 4)),
+                ]
+              : null,
+        ),
+        // Unchosen tiles leave room for the chosen one's lip.
+        margin: EdgeInsets.only(bottom: selected ? 0 : 4),
+        child: Material(
+          color: selected ? AppColors.mint : AppColors.background,
+          shape: RoundedRectangleBorder(
+            borderRadius: radius,
+            side: selected
+                ? BorderSide.none
+                : const BorderSide(color: AppColors.outline, width: 1.5),
+          ),
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onTap,
+            child: SizedBox(
+              height: AppSizes.minTapTarget,
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    text,
+                    style: AppText.heading,
+                    textScaler: TextScaler.noScaling,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

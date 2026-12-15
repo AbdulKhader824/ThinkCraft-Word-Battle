@@ -25,6 +25,8 @@ import '../features/most_likely/most_likely_play_screen.dart';
 import '../features/most_likely/most_likely_results_screen.dart';
 import '../features/party/party_create_screen.dart';
 import '../features/party/party_lobby_screen.dart';
+import '../features/party/party_pick_screen.dart';
+import '../features/party/party_settings_screen.dart';
 import '../features/pass_the_bomb/bomb_create_screen.dart';
 import '../features/pass_the_bomb/bomb_home_screen.dart';
 import '../features/pass_the_bomb/bomb_how_to_play_screen.dart';
@@ -159,7 +161,17 @@ abstract final class AppRoutes {
   static const party = '/party';
   static const partyCreate = '$party/create';
   static const partyLobby = '$party/lobby';
-  static const partyRoutes = {partyLobby};
+  static const partyPick = '$party/pick';
+  static const partySettings = '$party/settings';
+
+  /// The settings screen for the game the host picked, by its id.
+  static String partySettingsFor(String game) => '$partySettings/$game';
+
+  /// Screens for being in a Party Room: the lobby, and the host's picking.
+  static bool isPartyRoomRoute(String location) =>
+      location == partyLobby ||
+      location == partyPick ||
+      location.startsWith('$partySettings/');
 }
 
 /// The tune for a screen: each game's own once the game has started (its
@@ -188,9 +200,9 @@ GameMusic musicForRoute(String path) {
 /// [location].
 String? partyRedirect(String location, {required bool inRoom}) {
   if (!inRoom) {
-    return AppRoutes.partyRoutes.contains(location) ? AppRoutes.home : null;
+    return AppRoutes.isPartyRoomRoute(location) ? AppRoutes.home : null;
   }
-  return location == AppRoutes.partyLobby ? null : AppRoutes.partyLobby;
+  return AppRoutes.isPartyRoomRoute(location) ? null : AppRoutes.partyLobby;
 }
 
 /// The Pass the Bomb screen for each stage of its game. The fuse and the
@@ -485,6 +497,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route(AppRoutes.charadesResults, const CharadesResultsScreen()),
       _route(AppRoutes.partyCreate, const PartyCreateScreen()),
       _route(AppRoutes.partyLobby, const PartyLobbyScreen()),
+      _route(AppRoutes.partyPick, const PartyPickScreen()),
+      GoRoute(
+        path: '${AppRoutes.partySettings}/:game',
+        pageBuilder: (context, state) => _gamePage(
+          state,
+          PartySettingsScreen(game: state.pathParameters['game']!),
+        ),
+      ),
     ],
   );
 

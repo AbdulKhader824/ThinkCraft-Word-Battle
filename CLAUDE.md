@@ -358,7 +358,8 @@ matches the room's, so games picked inside the room need no relay change.
 | Lobby | The code with Share code (nearby too, since the code works everywhere), the host's address for a nearby room, "2 of 4 players" and the faces. Back asks first; the host leaving closes the room for everyone |
 | Dropping out | A guest who drops keeps their seat, shown greyed out as Away, and comes back as the same player when their phone reconnects (unlike a single game's lobby) |
 | Older apps | A phone that comes for one game, such as an older app, is told the code is for a Party Room and to update |
-| Picking games | Not built yet: the host's Pick a Game is greyed out (phase 3) |
+| Picking a game | Once a friend is here, the host taps Pick a Game: the party games as a grid, with games the room is too small for greyed out ("Needs 3 players"), then that game's own settings only (who plays is the room), on plain number tiles, and Play This Game. Friends see "Sam is picking a game..." while the host is on the grid. The lobby then shows the game's card (picture, name, settings in a few words; Change for the host). Settings travel as the game's own JSON (`PartyGames`, `lib/services/rules/party_games.dart`), checked on the host |
+| Ready and Start | Once a game is picked, friends tap I'm Ready (or Not Ready) and the faces show Ready badges; picking another game clears everyone's Ready. The host's Start turns on when enough players are here for that game and every friend here is ready; away friends don't hold it up. Starting the game itself is phase 4, so Start says it comes next |
 
 ## Truth or Dare
 

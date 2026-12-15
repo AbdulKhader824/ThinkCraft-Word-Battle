@@ -44,10 +44,13 @@ update (build 6).
   that comes for one game, such as an older app, is told to update). Join with only the code, nearby and online. Party lobby:
   big code, Copy and Share, faces with Host and Ready badges, empty seats,
   Leave. Tests: join, full, wrong code, leave, drop and rejoin, host leaves.
-- [ ] **3. Pick a game.** The host taps Pick a game: the grid, then that
+- [x] **3. Pick a game.** The host taps Pick a game: the grid, then that
   game's settings only. Games that need more players are greyed out
   ("Needs 3 players"). Guests see "Riya is picking a game...", then the
-  game and its settings. Ready and Start.
+  game and its settings. Ready and Start. Built: settings travel as each
+  game's own JSON (`PartyGames` in `lib/services/rules/party_games.dart`),
+  so phase 4 hands them straight to the game; Start shows "comes next"
+  until then.
 - [ ] **4. Playing the games**, one at a time: Pass the Bomb, Most Likely
   To..., The Impostor, Guess the Drawing, then Word Battle. Start moves
   everyone into the game; Game Over gets Back to room.

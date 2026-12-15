@@ -1,6 +1,8 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:thinkcraft_word_battle/models/bomb_room.dart';
+import 'package:thinkcraft_word_battle/models/impostor_room.dart';
 import 'package:thinkcraft_word_battle/models/party_room.dart';
 import 'package:thinkcraft_word_battle/services/game_service.dart';
 import 'package:thinkcraft_word_battle/services/nearby/nearby_discovery.dart';
@@ -11,6 +13,7 @@ import 'package:thinkcraft_word_battle/services/party/party_client.dart';
 import 'package:thinkcraft_word_battle/services/party/party_codec.dart';
 import 'package:thinkcraft_word_battle/services/party/party_engine.dart';
 import 'package:thinkcraft_word_battle/services/pass_the_bomb/bomb_client.dart';
+import 'package:thinkcraft_word_battle/services/rules/party_games.dart';
 
 import '../fakes.dart';
 import '../memory_relay.dart';
@@ -270,5 +273,129 @@ void main() {
     expect(copy.awayIds, {id});
     expect(copy.emptySeats, 3);
     expect(PartyRoom.minPlayers, 2);
+  });
+
+  group('picking a game', () {
+    test('the host picks, friends see it and get ready, and the host can '
+        'start', () async {
+      final host = world.phone();
+      await host.createRoom(playerName: 'Sam', avatarIndex: 1, capacity: 4);
+      await world.hear(host);
+      final riya = world.phone(seed: 2);
+      await riya.joinRoom(
+        playerName: 'Riya',
+        avatarIndex: 2,
+        roomCode: host.room!.code,
+      );
+      await _settle();
+      expect(PartyGames.canStart(host.room!), isFalse);
+
+      await host.setPicking(true);
+      await _settle();
+      expect(riya.room!.picking, isTrue);
+
+      final settings = PartyGames.encodeBomb(
+        BombSettings(lives: 3, level: PuzzleLevel.hard),
+      );
+      await host.pickGame(PartyGames.passTheBomb, settings);
+      await _settle();
+      expect(riya.room!.picking, isFalse);
+      expect(riya.room!.game, PartyGames.passTheBomb);
+      expect(riya.room!.settings, settings);
+      expect(PartyGames.canStart(host.room!), isFalse);
+
+      await riya.setReady(true);
+      await _settle();
+      expect(host.room!.playerOrNull(riya.localPlayerId!)!.isReady, isTrue);
+      expect(PartyGames.canStart(host.room!), isTrue);
+
+      // Another game means everyone agrees again.
+      await host.pickGame(
+        PartyGames.mostLikelyTo,
+        PartyGames.defaults(PartyGames.mostLikelyTo),
+      );
+      await _settle();
+      expect(riya.room!.players.last.isReady, isFalse);
+      // And it needs 3 players, so ready or not, it can't start yet.
+      await riya.setReady(true);
+      await _settle();
+      expect(PartyGames.canStart(host.room!), isFalse);
+    });
+
+    test('only the host picks, and nobody is ready before there is a game', () {
+      final engine = PartyEngine(random: Random(3))
+        ..createRoom(hostName: 'Sam', avatarIndex: 1, capacity: 4);
+      final id = engine.addPlayer(name: 'Riya', avatarIndex: 2);
+      engine.setReady(id, true);
+      expect(engine.room!.playerOrNull(id)!.isReady, isFalse);
+
+      expect(
+        () => engine.pickGame(PartyGames.passTheBomb, {'lives': 9}),
+        throwsA(anything),
+      );
+      expect(engine.room!.game, isNull);
+    });
+
+    test("away friends don't hold the start up", () {
+      final engine = PartyEngine(random: Random(3))
+        ..createRoom(hostName: 'Sam', avatarIndex: 1, capacity: 4);
+      final riya = engine.addPlayer(name: 'Riya', avatarIndex: 2);
+      final kai = engine.addPlayer(name: 'Kai', avatarIndex: 3);
+      engine.pickGame(
+        PartyGames.passTheBomb,
+        PartyGames.defaults(PartyGames.passTheBomb),
+      );
+      engine.setReady(riya, true);
+      expect(PartyGames.canStart(engine.room!), isFalse);
+      engine.setAway(kai, away: true);
+      expect(PartyGames.canStart(engine.room!), isTrue);
+      // But a game needs enough players actually here.
+      engine.setAway(riya, away: true);
+      expect(PartyGames.canStart(engine.room!), isFalse);
+    });
+
+    test("every game's standard settings are valid and described", () {
+      final expected = {
+        PartyGames.wordBattle: '3 rounds · 90 seconds · 4 categories',
+        PartyGames.guessTheDrawing:
+            '2 rounds · 80 seconds to draw · '
+            'Easy words',
+        PartyGames.theImpostor:
+            '5 rounds · 20 seconds a clue · '
+            '2 clue turns',
+        PartyGames.mostLikelyTo: '10 questions · every topic',
+        PartyGames.passTheBomb: '2 lives each · Easy puzzles',
+      };
+      for (final game in PartyGames.all) {
+        final settings = PartyGames.defaults(game);
+        PartyGames.check(game, settings);
+        expect(PartyGames.describe(game, settings), expected[game]);
+      }
+      expect(
+        PartyGames.describe(
+          PartyGames.passTheBomb,
+          PartyGames.encodeBomb(BombSettings(lives: 1)),
+        ),
+        '1 life each · Easy puzzles',
+      );
+      expect(PartyGames.minPlayers(PartyGames.theImpostor), 3);
+      expect(PartyGames.minPlayers(PartyGames.passTheBomb), 2);
+    });
+
+    test('the picked game travels between phones', () {
+      final engine = PartyEngine(random: Random(4))
+        ..createRoom(hostName: 'Sam', avatarIndex: 1, capacity: 5);
+      engine.pickGame(
+        PartyGames.theImpostor,
+        PartyGames.defaults(PartyGames.theImpostor),
+      );
+      final copy = PartyCodec.decode(PartyCodec.encode(engine.room!));
+      expect(copy.game, PartyGames.theImpostor);
+      expect(copy.settings, PartyGames.defaults(PartyGames.theImpostor));
+      expect(
+        PartyGames.impostorSettings(copy.settings!).topics,
+        ImpostorTopic.values.toSet(),
+      );
+    });
   });
 }

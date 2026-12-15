@@ -140,6 +140,10 @@ class PartyClient {
     if (_room != null) _publish(null);
   }
 
+  Future<void> setReady(bool ready) async {
+    _link?.send({'t': PartyMessage.ready, 'value': ready});
+  }
+
   Future<void> leaveRoom() async {
     final link = _link;
     _ended = true;

@@ -265,6 +265,21 @@ class AppPartyService implements PartyService {
   }
 
   @override
+  Future<void> setPicking(bool picking) async {
+    if (_hosting) engine.setPicking(picking);
+  }
+
+  @override
+  Future<void> pickGame(String game, Map<String, Object?> settings) async {
+    if (_hosting) engine.pickGame(game, settings);
+  }
+
+  @override
+  Future<void> setReady(bool ready) async {
+    if (!_hosting) await _client?.setReady(ready);
+  }
+
+  @override
   Future<void> leaveRoom() async {
     if (_hosting) {
       // The host leaving closes the room for everyone. The screens hear
