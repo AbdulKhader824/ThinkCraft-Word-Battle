@@ -19,3 +19,9 @@ Future<void> _shareWithApps(String text) async {
 String onlineInvite({required String game, required String code}) =>
     'Play $game with me on PlayPals! Open $game, tap Join Room, pick '
     'Friends online and type the code $code';
+
+/// The message a player sends friends to bring them into a Party Room,
+/// nearby or online.
+String partyInvite({required String code}) =>
+    'Join my Party Room on PlayPals! Open PlayPals, type the code $code '
+    'under "Have a room code?" and tap Join.';

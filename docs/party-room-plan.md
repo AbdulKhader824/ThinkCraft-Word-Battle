@@ -23,6 +23,11 @@ had just joined; the game rules and engines don't change. It works the
 same nearby and online, and the relay needs no change: it only forwards
 messages by room code and never checks which game they're for.
 
+The relay does check one thing: a guest's room label (`game` in the join
+address) must match the one the host opened the room with. A Party Room is
+opened as `party` and every guest joins as `party`, whichever game is being
+played inside it, so this still needs no relay change.
+
 Branches: `party-room` from `ui-redesign`; each phase on a side branch,
 merged into `party-room` after testing. Everything reaches master as one
 update (build 6).
@@ -33,10 +38,10 @@ update (build 6).
   Party Room front card, Create Room, the code box and Join (both say
   "coming soon"), Practice Word Battle with bots, and the game grid. The
   grid's tiles open each game's start screen as before.
-- [ ] **2. The room.** Create Room asks Friends nearby or Friends online
+- [x] **2. The room.** Create Room asks Friends nearby or Friends online
   and the room size (2-8). `lib/services/party/`: party host and client,
-  messages marked `'game': 'party'`, protocol version 2 (older apps are
-  told to update). Join with only the code, nearby and online. Party lobby:
+  messages marked `'game': 'party'` with their own version 1 (a phone
+  that comes for one game, such as an older app, is told to update). Join with only the code, nearby and online. Party lobby:
   big code, Copy and Share, faces with Host and Ready badges, empty seats,
   Leave. Tests: join, full, wrong code, leave, drop and rejoin, host leaves.
 - [ ] **3. Pick a game.** The host taps Pick a game: the grid, then that

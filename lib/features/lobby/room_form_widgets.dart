@@ -51,16 +51,21 @@ class PracticeModeNote extends StatelessWidget {
 
 /// Tells the host how friends get into a nearby room.
 class NearbyModeNote extends StatelessWidget {
-  const NearbyModeNote({super.key});
+  const NearbyModeNote({
+    super.key,
+    this.text =
+        'Friends join on the same Wi-Fi, or turn on your hotspot and '
+        'let them connect to it. Then they tap Join Room.',
+  });
+
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    return const _ModeNote(
+    return _ModeNote(
       icon: Icons.wifi_rounded,
       color: AppColors.sky,
-      text:
-          'Friends join on the same Wi-Fi, or turn on your hotspot and '
-          'let them connect to it. Then they tap Join Room.',
+      text: text,
     );
   }
 }
@@ -84,16 +89,21 @@ class OnlineModeNote extends StatelessWidget {
 /// Shown while an online room opens. The free online server sleeps when
 /// nobody is playing, and takes a while to wake.
 class OnlineConnectingNote extends StatelessWidget {
-  const OnlineConnectingNote({super.key});
+  const OnlineConnectingNote({
+    super.key,
+    this.text =
+        'Connecting to the online server... The first room in a while '
+        'can take up to a minute.',
+  });
+
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    return const _ModeNote(
+    return _ModeNote(
       icon: Icons.hourglass_top_rounded,
       color: AppColors.sunshine,
-      text:
-          'Connecting to the online server... The first room in a while '
-          'can take up to a minute.',
+      text: text,
     );
   }
 }

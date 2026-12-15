@@ -12,6 +12,7 @@ import '../services/game_providers.dart';
 import '../services/impostor/impostor_providers.dart';
 import '../services/most_likely/most_likely_providers.dart';
 import '../services/music_service.dart';
+import '../services/party/party_providers.dart';
 import '../services/pass_the_bomb/bomb_providers.dart';
 import '../services/profile_store.dart';
 import 'router.dart';
@@ -48,6 +49,10 @@ class ThinkCraftApp extends ConsumerWidget {
     });
     // And Pass the Bomb rooms.
     ref.listen(bombRoomProvider, (previous, next) {
+      if ((previous == null) != (next == null)) _keepScreenOn(next != null);
+    });
+    // And Party Rooms, where friends wait between games.
+    ref.listen(partyRoomProvider, (previous, next) {
       if ((previous == null) != (next == null)) _keepScreenOn(next != null);
     });
     // In Dumb Charades nobody touches the phone while the actor acts, so it

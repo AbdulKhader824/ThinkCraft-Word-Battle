@@ -162,9 +162,8 @@ and the games as a grid. One Phone (`OnePhoneTab`,
 `GameGrid`: two 3:4 tiles to a row, the picture in a navy frame with the
 name on a cream band, in plain bold navy (rainbow letters are kept for the
 PlayPals logo); a tile opens the game's start screen. The Party Room
-itself (one room, the host picks game after game) is being built in
-phases (`docs/party-room-plan.md`): until it is, Create Room and Join only
-say it's coming. Each game's start screen is a `GameStartScreen`: the name fixed at the top,
+(one room, the host picks game after game) is being built in phases
+(`docs/party-room-plan.md`). Each game's start screen is a `GameStartScreen`: the name fixed at the top,
 the buttons pinned at the bottom (How to Play last), and between them the
 game's card picture, which grows to fill the room, its tagline and quick
 fact chips (`GameFact`, such as "3-8 players"). Every titled `GameScreen`
@@ -340,6 +339,26 @@ only their own vote, and only their own points until the leaderboard.
 | Rounds | Every 5 questions a leaderboard with Next Round, like the other games: starts when everyone here is ready, or after 60 seconds with those who are; the rest leave. Fewer than 3 left closes the room, as does the host leaving |
 | Final results | Winner banner (most points; ties share), confetti for the winner, each player's titles (the questions they were most likely for), New Game (host only) and Return Home |
 | Questions | Funny or nice to be picked for, never mean: nothing about looks, bodies, being clever, money worries or crushes, and kept free of anything `soundsRude` catches. They never repeat in a room until a topic runs out |
+
+## Party Room
+
+One room for every game where everyone plays on their own phone, built
+like Pass the Bomb's networking: `PartyRoom` in `lib/models/`, and
+`lib/services/party/`: `PartyEngine` keeps the room on the host's phone,
+`PartyHost` and `PartyClient` carry it between phones, and
+`AppPartyService` (`partyServiceProvider`) is what the screens use
+(`lib/features/party/`). Messages, room announcements and the relay's room
+label carry `'game': 'party'`; the relay only checks that a guest's label
+matches the room's, so games picked inside the room need no relay change.
+
+| Situation | Decision |
+| --- | --- |
+| Create | The Party Room tab's Create Room asks the name, Friends nearby or Friends online, and the room size (2-8). No practice |
+| Join | Only the code, typed on the Party Room tab: a party room announced nearby with that code (listened for 3 seconds), otherwise the online room with it. With no saved name, a dialog asks for one |
+| Lobby | The code with Share code (nearby too, since the code works everywhere), the host's address for a nearby room, "2 of 4 players" and the faces. Back asks first; the host leaving closes the room for everyone |
+| Dropping out | A guest who drops keeps their seat, shown greyed out as Away, and comes back as the same player when their phone reconnects (unlike a single game's lobby) |
+| Older apps | A phone that comes for one game, such as an older app, is told the code is for a Party Room and to update |
+| Picking games | Not built yet: the host's Pick a Game is greyed out (phase 3) |
 
 ## Truth or Dare
 

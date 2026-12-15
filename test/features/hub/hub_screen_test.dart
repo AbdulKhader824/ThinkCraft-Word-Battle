@@ -144,25 +144,20 @@ void main() {
     expect(currentRoute(tester), AppRoutes.bomb);
   });
 
-  testWidgets('Create Room and Join say the Party Room is coming', (
+  testWidgets('Create Room opens the Party Room form; Join checks the code', (
     tester,
   ) async {
     await pumpGame(tester);
     await goToHome(tester);
 
     await tapAndSettle(tester, buttonLabelled('Create Room'));
-    expect(find.text(PartyRoomTab.comingSoon), findsOneWidget);
+    expect(currentRoute(tester), AppRoutes.partyCreate);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
 
-    // A wrong code is explained under the box, a good one is accepted.
     await tester.enterText(find.byKey(const ValueKey('party-code')), 'AB');
     await tapAndSettle(tester, buttonLabelled('Join'));
     expect(find.text('Room codes have 6 characters.'), findsOneWidget);
-
-    await tester.enterText(find.byKey(const ValueKey('party-code')), 'xyz789');
-    await tapAndSettle(tester, buttonLabelled('Join'));
-    expect(find.text('XYZ789'), findsOneWidget);
-    expect(find.text('Room codes have 6 characters.'), findsNothing);
-    expect(find.text(PartyRoomTab.comingSoon), findsOneWidget);
   });
 
   testWidgets('Practice opens Word Battle with bots', (tester) async {

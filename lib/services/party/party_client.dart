@@ -1,0 +1,160 @@
+import 'dart:async';
+
+import '../../models/party_room.dart';
+import '../game_service.dart';
+import '../nearby/nearby_link.dart';
+import '../nearby/refusal.dart';
+import 'party_codec.dart';
+
+/// Sits in a friend's Party Room from a guest's phone. The host's phone
+/// keeps the room; this shows the room the host sends, and reconnects by
+/// itself if the connection drops for a moment.
+class PartyClient {
+  PartyClient({
+    required this.connect,
+    this.reconnectTries = 5,
+    this.reconnectGap = const Duration(seconds: 2),
+  });
+
+  final NearbyConnector connect;
+  final int reconnectTries;
+  final Duration reconnectGap;
+
+  final _changes = StreamController<PartyRoom?>.broadcast();
+
+  NearbyLink? _link;
+  StreamSubscription<Map<String, Object?>>? _subscription;
+  PartyRoom? _room;
+  String? _playerId;
+  String? _address;
+  int? _port;
+  bool _ended = false;
+  Completer<void>? _greeting;
+
+  PartyRoom? get room => _room;
+
+  Stream<PartyRoom?> get roomChanges => _changes.stream;
+
+  String? get localPlayerId => _room == null ? null : _playerId;
+
+  Future<void> join({
+    required String address,
+    required int port,
+    required String roomCode,
+    required String playerName,
+    required int avatarIndex,
+  }) async {
+    _ended = false;
+    _address = address;
+    _port = port;
+    await _open({
+      't': PartyMessage.join,
+      'game': PartyMessage.game,
+      'v': PartyMessage.version,
+      'code': roomCode,
+      'name': playerName,
+      'avatar': avatarIndex,
+    });
+  }
+
+  Future<void> _open(Map<String, Object?> hello) async {
+    final NearbyLink link;
+    try {
+      link = await connect(_address!, _port!);
+    } on JoinRefused {
+      // An online room's relay says why, in words for the player.
+      rethrow;
+    } on Object {
+      throw const JoinRefused(
+        "Couldn't reach that room. Check you're on the same Wi-Fi.",
+      );
+    }
+    _link = link;
+    _greeting = Completer<void>();
+    await _subscription?.cancel();
+    _subscription = link.messages.listen(_handle);
+    unawaited(link.done.then((_) => _onDropped(link)));
+
+    link.send(hello);
+    try {
+      await _greeting!.future.timeout(const Duration(seconds: 6));
+    } on TimeoutException {
+      await link.close();
+      throw const JoinRefused("That room didn't answer. Try again.");
+    }
+  }
+
+  void _handle(Map<String, Object?> message) {
+    switch (message['t']) {
+      case PartyMessage.welcome:
+        _playerId = message['id']! as String;
+        final greeting = _greeting;
+        if (greeting != null && !greeting.isCompleted) greeting.complete();
+      case PartyMessage.refused:
+        _ended = true;
+        final reason = Refusal.words(message, myVersion: PartyMessage.version);
+        final greeting = _greeting;
+        if (greeting != null && !greeting.isCompleted) {
+          greeting.completeError(JoinRefused(reason));
+        }
+      case PartyMessage.room:
+        _publish(PartyCodec.decode(message['room']! as Map<String, Object?>));
+      case PartyMessage.closed:
+      case PartyMessage.removed:
+        _end();
+    }
+  }
+
+  Future<void> _onDropped(NearbyLink link) async {
+    if (_ended || link != _link || _room == null) return;
+    for (var attempt = 0; attempt < reconnectTries; attempt++) {
+      await Future<void>.delayed(reconnectGap);
+      if (_ended) return;
+      try {
+        await _open({
+          't': PartyMessage.rejoin,
+          'game': PartyMessage.game,
+          'v': PartyMessage.version,
+          'code': _room?.code,
+          'id': _playerId,
+        });
+        return;
+      } on JoinRefused {
+        if (_ended) break;
+      }
+    }
+    _end();
+  }
+
+  void _publish(PartyRoom? room) {
+    _room = room;
+    if (!_changes.isClosed) _changes.add(room);
+  }
+
+  void _end() {
+    _ended = true;
+    final link = _link;
+    _link = null;
+    unawaited(_subscription?.cancel());
+    if (link != null) unawaited(link.close());
+    if (_room != null) _publish(null);
+  }
+
+  Future<void> leaveRoom() async {
+    final link = _link;
+    _ended = true;
+    link?.send({'t': PartyMessage.leave});
+    // Lets the goodbye go before hanging up, so the host hears a player
+    // leaving rather than a dropped connection, which would keep their
+    // seat.
+    if (link != null) await Future<void>.delayed(Duration.zero);
+    _end();
+  }
+
+  void dispose() {
+    _ended = true;
+    unawaited(_subscription?.cancel());
+    unawaited(_link?.close());
+    _changes.close();
+  }
+}

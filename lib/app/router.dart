@@ -23,6 +23,8 @@ import '../features/most_likely/most_likely_how_to_play_screen.dart';
 import '../features/most_likely/most_likely_lobby_screen.dart';
 import '../features/most_likely/most_likely_play_screen.dart';
 import '../features/most_likely/most_likely_results_screen.dart';
+import '../features/party/party_create_screen.dart';
+import '../features/party/party_lobby_screen.dart';
 import '../features/pass_the_bomb/bomb_create_screen.dart';
 import '../features/pass_the_bomb/bomb_home_screen.dart';
 import '../features/pass_the_bomb/bomb_how_to_play_screen.dart';
@@ -60,6 +62,7 @@ import '../services/impostor/impostor_providers.dart';
 import '../services/most_likely/most_likely_providers.dart';
 import '../services/music_service.dart';
 import '../services/nearby/nearby_discovery.dart';
+import '../services/party/party_providers.dart';
 import '../services/pass_the_bomb/bomb_providers.dart';
 
 /// The address of every screen.
@@ -151,6 +154,12 @@ abstract final class AppRoutes {
   static const charadesPlay = '$charades/play';
   static const charadesResults = '$charades/results';
   static const charadesGameRoutes = {charadesPlay, charadesResults};
+
+  // The Party Room: one room for every game.
+  static const party = '/party';
+  static const partyCreate = '$party/create';
+  static const partyLobby = '$party/lobby';
+  static const partyRoutes = {partyLobby};
 }
 
 /// The tune for a screen: each game's own once the game has started (its
@@ -172,6 +181,16 @@ GameMusic musicForRoute(String path) {
     return GameMusic.dumbCharades;
   }
   return GameMusic.menu;
+}
+
+/// Like [gameRedirect], for the Party Room: while in one, its lobby is the
+/// place to be. Returns null when the Party Room has nothing to say about
+/// [location].
+String? partyRedirect(String location, {required bool inRoom}) {
+  if (!inRoom) {
+    return AppRoutes.partyRoutes.contains(location) ? AppRoutes.home : null;
+  }
+  return location == AppRoutes.partyLobby ? null : AppRoutes.partyLobby;
 }
 
 /// The Pass the Bomb screen for each stage of its game. The fuse and the
@@ -360,6 +379,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
   ref.listen(bombRoomProvider, (_, room) => bombPhase.value = room?.phase);
 
+  final inParty = ValueNotifier<bool>(ref.read(partyRoomProvider) != null);
+  ref.listen(partyRoomProvider, (_, room) => inParty.value = room != null);
+
   final router = GoRouter(
     initialLocation: AppRoutes.splash,
     refreshListenable: Listenable.merge([
@@ -368,6 +390,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       impostorPhase,
       mostLikelyPhase,
       bombPhase,
+      inParty,
     ]),
     redirect: (context, state) {
       final location = state.matchedLocation;
@@ -386,7 +409,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (bombPhase.value != null) {
         return bombRedirect(location, bombPhase.value);
       }
-      return drawingRedirect(location, null) ??
+      if (inParty.value) return partyRedirect(location, inRoom: true);
+      return partyRedirect(location, inRoom: false) ??
+          drawingRedirect(location, null) ??
           impostorRedirect(location, null) ??
           mostLikelyRedirect(location, null) ??
           bombRedirect(location, null) ??
@@ -458,6 +483,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route(AppRoutes.charadesHowToPlay, const CharadesHowToPlayScreen()),
       _route(AppRoutes.charadesPlay, const CharadesPlayScreen()),
       _route(AppRoutes.charadesResults, const CharadesResultsScreen()),
+      _route(AppRoutes.partyCreate, const PartyCreateScreen()),
+      _route(AppRoutes.partyLobby, const PartyLobbyScreen()),
     ],
   );
 
@@ -468,6 +495,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     impostorPhase.dispose();
     mostLikelyPhase.dispose();
     bombPhase.dispose();
+    inParty.dispose();
   });
   return router;
 });

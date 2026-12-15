@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
@@ -9,19 +10,24 @@ import '../../core/theme/app_text.dart';
 import '../../core/widgets/entrance.dart';
 import '../../core/widgets/game_button.dart';
 import '../../core/widgets/game_card.dart';
+import '../../core/widgets/game_dialog.dart';
 import '../../core/widgets/game_text_field.dart';
+import '../../services/game_service.dart';
+import '../../services/party/party_providers.dart';
+import '../../services/profile_store.dart';
 import '../../services/rules/room_input_rules.dart';
 import '../../services/sound_service.dart';
 import '../lobby/room_form_widgets.dart';
+import '../party/name_dialog.dart';
 import 'game_catalog.dart';
 import 'game_grid.dart';
 
 /// The Party Room tab: one room for every game where everyone plays on
 /// their own phone. Create or join a room, then pick games inside it.
 ///
-/// The room itself isn't built yet, so Create and Join only say it's
-/// coming; the games below still open their own start screens.
-class PartyRoomTab extends StatefulWidget {
+/// Picking games inside the room comes in a later phase; until then the
+/// games below still open their own start screens.
+class PartyRoomTab extends ConsumerStatefulWidget {
   const PartyRoomTab({super.key});
 
   static const title = 'Party Room';
@@ -29,16 +35,15 @@ class PartyRoomTab extends StatefulWidget {
       'One room for all your games. Invite friends once, then play game '
       'after game.';
   static const facts = 'Up to 8 players · One room code';
-  static const comingSoon =
-      'Party Room is coming soon! For now, tap a game below to play.';
 
   @override
-  State<PartyRoomTab> createState() => _PartyRoomTabState();
+  ConsumerState<PartyRoomTab> createState() => _PartyRoomTabState();
 }
 
-class _PartyRoomTabState extends State<PartyRoomTab> {
+class _PartyRoomTabState extends ConsumerState<PartyRoomTab> {
   final _form = GlobalKey<FormState>();
   final _code = TextEditingController();
+  bool _joining = false;
 
   @override
   void dispose() {
@@ -46,15 +51,46 @@ class _PartyRoomTabState extends State<PartyRoomTab> {
     super.dispose();
   }
 
-  void _comingSoon() {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text(PartyRoomTab.comingSoon)));
+  void _create() {
+    playSoundFrom(context, GameSound.tap);
+    context.push(AppRoutes.partyCreate);
   }
 
-  void _join() {
+  /// Joins the room with the typed code, nearby or online. The router
+  /// moves to the room by itself once the host lets this phone in.
+  Future<void> _join() async {
     FocusScope.of(context).unfocus();
-    if (_form.currentState?.validate() ?? false) _comingSoon();
+    if (_joining || !(_form.currentState?.validate() ?? false)) return;
+
+    var profile = ref.read(profileProvider);
+    if (RoomInputRules.validateName(profile.name) != null) {
+      final name = await showNameDialog(context);
+      if (name == null || !mounted) return;
+      profile = profile.copyWith(name: name);
+      await ref.read(profileProvider.notifier).save(profile);
+    }
+    if (!mounted) return;
+    setState(() => _joining = true);
+    try {
+      await ref
+          .read(partyServiceProvider)
+          .joinRoom(
+            playerName: profile.name,
+            avatarIndex: profile.avatarIndex,
+            roomCode: _code.text,
+          );
+      _code.clear();
+    } on JoinRefused catch (error) {
+      if (mounted) {
+        await showGameMessage(
+          context,
+          title: "Couldn't join",
+          message: error.message,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _joining = false);
+    }
   }
 
   void _openGame(GameInfo game) {
@@ -79,11 +115,16 @@ class _PartyRoomTabState extends State<PartyRoomTab> {
         AppSpacing.lg,
       ),
       children: [
-        Entrance(child: _Hero(onCreate: _comingSoon)),
+        Entrance(child: _Hero(onCreate: _create)),
         const SizedBox(height: AppSpacing.md),
         Entrance(
           index: 1,
-          child: _JoinCard(formKey: _form, code: _code, onJoin: _join),
+          child: _JoinCard(
+            formKey: _form,
+            code: _code,
+            joining: _joining,
+            onJoin: _join,
+          ),
         ),
         const SizedBox(height: AppSpacing.xs),
         Entrance(
@@ -204,11 +245,13 @@ class _JoinCard extends StatelessWidget {
   const _JoinCard({
     required this.formKey,
     required this.code,
+    required this.joining,
     required this.onJoin,
   });
 
   final GlobalKey<FormState> formKey;
   final TextEditingController code;
+  final bool joining;
   final VoidCallback onJoin;
 
   @override
@@ -241,6 +284,7 @@ class _JoinCard extends StatelessWidget {
                     key: const ValueKey('party-code'),
                     hint: 'ABC234',
                     controller: code,
+                    enabled: !joining,
                     validator: RoomInputRules.validateRoomCode,
                     textCapitalization: TextCapitalization.characters,
                     textInputAction: TextInputAction.done,
@@ -252,14 +296,22 @@ class _JoinCard extends StatelessWidget {
                 SizedBox(
                   width: 112,
                   child: GameButton(
-                    label: 'Join',
+                    label: joining ? '...' : 'Join',
                     compact: true,
                     style: GameButtonStyle.sky,
-                    onPressed: onJoin,
+                    onPressed: joining ? null : onJoin,
                   ),
                 ),
               ],
             ),
+            if (joining) ...[
+              const SizedBox(height: AppSpacing.sm),
+              const OnlineConnectingNote(
+                text:
+                    'Looking for the room... A room online can take up to a '
+                    'minute the first time.',
+              ),
+            ],
           ],
         ),
       ),

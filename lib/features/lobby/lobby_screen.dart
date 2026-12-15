@@ -84,9 +84,16 @@ String? _hostAddress(WidgetRef ref) {
 
 /// Tells friends how to join this phone's nearby room.
 class InviteCard extends StatelessWidget {
-  const InviteCard({super.key, required this.address});
+  const InviteCard({
+    super.key,
+    required this.address,
+    this.text = 'Friends: join this Wi-Fi or hotspot, then tap Join Room.',
+  });
 
   final String? address;
+
+  /// How friends get in.
+  final String text;
 
   @override
   Widget build(BuildContext context) {
@@ -101,10 +108,7 @@ class InviteCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Friends: join this Wi-Fi or hotspot, then tap Join Room.',
-                  style: AppText.bodySmall,
-                ),
+                Text(text, style: AppText.bodySmall),
                 if (address != null)
                   Text(
                     "Can't find it? Host address: $address",
@@ -127,6 +131,8 @@ class RoomCodeCard extends ConsumerWidget {
     required this.code,
     required this.mode,
     required this.game,
+    this.joinHint,
+    this.invite,
   });
 
   final String code;
@@ -134,6 +140,13 @@ class RoomCodeCard extends ConsumerWidget {
 
   /// The game's name, for the message friends are sent.
   final String game;
+
+  /// How friends join, in place of the online room's words. With [invite],
+  /// the card shows them and Share code in a nearby room too.
+  final String? joinHint;
+
+  /// The message Share code sends, in place of the game's online invite.
+  final String? invite;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -154,11 +167,12 @@ class RoomCodeCard extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           RoomModeChip(mode: mode),
-          if (mode == RoomMode.online) ...[
+          if (mode == RoomMode.online || invite != null) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'Send friends the code. They tap Join Room, pick Friends '
-              'online and type it.',
+              joinHint ??
+                  'Send friends the code. They tap Join Room, pick Friends '
+                      'online and type it.',
               textAlign: TextAlign.center,
               style: onNavy,
             ),
@@ -168,7 +182,7 @@ class RoomCodeCard extends ConsumerWidget {
               icon: Icons.share_rounded,
               style: GameButtonStyle.sunshine,
               onPressed: () => ref.read(shareTextProvider)(
-                onlineInvite(game: game, code: code),
+                invite ?? onlineInvite(game: game, code: code),
               ),
             ),
           ],
@@ -256,7 +270,13 @@ class _SeatsLine extends StatelessWidget {
 }
 
 class PlayerGrid extends StatelessWidget {
-  const PlayerGrid({super.key, required this.players, required this.myId});
+  const PlayerGrid({
+    super.key,
+    required this.players,
+    required this.myId,
+    this.awayIds = const {},
+    this.showReady = true,
+  });
 
   static const _colors = [
     AppColors.mint,
@@ -269,6 +289,12 @@ class PlayerGrid extends StatelessWidget {
 
   final List<Player> players;
   final String myId;
+
+  /// Players whose phone lost its connection, shown greyed out as Away.
+  final Set<String> awayIds;
+
+  /// False where nobody gets ready, so the badge would only confuse.
+  final bool showReady;
 
   @override
   Widget build(BuildContext context) {
@@ -292,7 +318,11 @@ class PlayerGrid extends StatelessWidget {
                   child: _PlayerCard(
                     player: player,
                     isMe: player.id == myId,
-                    color: _colors[index % _colors.length],
+                    color: awayIds.contains(player.id)
+                        ? AppColors.disabled
+                        : _colors[index % _colors.length],
+                    away: awayIds.contains(player.id),
+                    showReady: showReady,
                   ),
                 ),
               ),
@@ -308,14 +338,19 @@ class _PlayerCard extends StatelessWidget {
     required this.player,
     required this.isMe,
     required this.color,
+    this.away = false,
+    this.showReady = true,
   });
 
   final Player player;
   final bool isMe;
   final Color color;
+  final bool away;
+  final bool showReady;
 
   String get _role {
     if (player.isHost) return isMe ? 'Host (you)' : 'Host';
+    if (away) return 'Away';
     return isMe ? 'You' : 'Player';
   }
 
@@ -374,7 +409,7 @@ class _PlayerCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                ReadyBadge(isReady: player.isReady),
+                if (showReady) ReadyBadge(isReady: player.isReady),
               ],
             ),
           ),

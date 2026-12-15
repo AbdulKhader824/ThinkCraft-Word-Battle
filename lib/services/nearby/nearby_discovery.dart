@@ -38,6 +38,9 @@ class NearbyRoomInfo {
   static const mostLikelyTo = 'most_likely_to';
   static const passTheBomb = 'pass_the_bomb';
 
+  /// A Party Room, where friends play game after game.
+  static const party = 'party';
+
   /// The announcement the host sends. The address isn't in it: the
   /// receiving phone knows where the message came from.
   Map<String, Object?> toBeacon() => {
