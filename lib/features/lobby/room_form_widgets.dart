@@ -5,7 +5,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
-import '../../core/widgets/candy_tile.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/widgets/game_card.dart';
 import '../../models/bomb_room.dart';
@@ -597,66 +596,6 @@ class AnswerTimePicker extends StatelessWidget {
   }
 }
 
-/// A row of big number tiles where exactly one is chosen.
-class NumberPicker extends StatelessWidget {
-  const NumberPicker({
-    super.key,
-    required this.label,
-    required this.options,
-    required this.selected,
-    required this.onChanged,
-    required this.keyPrefix,
-    required this.unit,
-    this.suffix = '',
-    this.tileWidth = AppSizes.minTapTarget,
-  });
-
-  /// Shown after the number on the tile, such as "s" for seconds.
-  final String suffix;
-
-  /// Wider tiles fit labels like "90s".
-  final double tileWidth;
-
-  final String label;
-  final List<int> options;
-  final int selected;
-  final ValueChanged<int> onChanged;
-
-  /// Tiles get keys like `round-count-5`, for tests.
-  final String keyPrefix;
-
-  /// Read aloud after the number, such as "5 rounds".
-  final String unit;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: AppText.label),
-        const SizedBox(height: AppSpacing.lg),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.lg,
-          children: [
-            for (final (index, count) in options.indexed)
-              _CountTile(
-                key: ValueKey('$keyPrefix-$count'),
-                count: count,
-                color: AppColors.candy[index % AppColors.candy.length],
-                unit: unit,
-                suffix: suffix,
-                width: tileWidth,
-                selected: count == selected,
-                onTap: () => onChanged(count),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
 /// Toggles for the categories in the game. At least one stays chosen.
 class CategoryPicker extends StatelessWidget {
   const CategoryPicker({
@@ -842,45 +781,8 @@ class CategoryToggle extends StatelessWidget {
   }
 }
 
-class _CountTile extends StatelessWidget {
-  const _CountTile({
-    super.key,
-    required this.count,
-    required this.unit,
-    required this.suffix,
-    required this.width,
-    required this.color,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final int count;
-  final String unit;
-  final String suffix;
-  final double width;
-  final Color color;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return CandyTile(
-      label: '$count$suffix',
-      color: color,
-      selected: selected,
-      width: width,
-      semanticsLabel: '$count $unit',
-      onTap: () {
-        playSoundFrom(context, GameSound.select);
-        onTap();
-      },
-    );
-  }
-}
-
 /// A number choice as plain tiles, four to a row, with the choice in a
-/// pill beside the label. Simpler than [NumberPicker]'s candy tiles and
-/// crown, for the Party Room's forms.
+/// pill beside the label. Used by every settings form.
 class PlainNumberPicker extends StatelessWidget {
   const PlainNumberPicker({
     super.key,

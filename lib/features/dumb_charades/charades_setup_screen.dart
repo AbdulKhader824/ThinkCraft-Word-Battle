@@ -224,7 +224,7 @@ class _CharadesSetupScreenState extends ConsumerState<CharadesSetupScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                NumberPicker(
+                PlainNumberPicker(
                   label: 'How many rounds?',
                   options: CharadesSettings.roundOptions,
                   selected: _rounds,
@@ -238,7 +238,7 @@ class _CharadesSetupScreenState extends ConsumerState<CharadesSetupScreen> {
                   style: AppText.bodySmall,
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                NumberPicker(
+                PlainNumberPicker(
                   label: 'Time to act',
                   options: CharadesSettings.turnSecondsOptions,
                   selected: _seconds,
@@ -246,7 +246,6 @@ class _CharadesSetupScreenState extends ConsumerState<CharadesSetupScreen> {
                   keyPrefix: 'turn-seconds',
                   unit: 'seconds',
                   suffix: 's',
-                  tileWidth: 72,
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 Text('Which movies?', style: AppText.label),

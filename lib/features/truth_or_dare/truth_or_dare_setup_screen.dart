@@ -176,7 +176,7 @@ class _TruthOrDareSetupScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                NumberPicker(
+                PlainNumberPicker(
                   label: 'How many rounds?',
                   options: TodSettings.roundOptions,
                   selected: _rounds,
