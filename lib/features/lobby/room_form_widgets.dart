@@ -530,7 +530,7 @@ class PlayerCountPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NumberPicker(
+    return PlainNumberPicker(
       label: 'How many players?',
       options: [
         for (
@@ -561,7 +561,7 @@ class RoundCountPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NumberPicker(
+    return PlainNumberPicker(
       label: 'How many rounds?',
       options: GameSettings.roundOptions,
       selected: selected,
@@ -585,7 +585,7 @@ class AnswerTimePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NumberPicker(
+    return PlainNumberPicker(
       label: 'How much time?',
       options: GameSettings.answerSecondsOptions,
       selected: selected,
@@ -593,7 +593,6 @@ class AnswerTimePicker extends StatelessWidget {
       keyPrefix: 'answer-time',
       unit: 'seconds',
       suffix: 's',
-      tileWidth: 72,
     );
   }
 }
