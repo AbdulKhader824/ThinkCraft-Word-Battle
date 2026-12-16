@@ -72,3 +72,11 @@ class OnlineRooms {
 /// What the host is told when the online room is lost.
 const onlineRoomLost =
     'The connection to the online server was lost, so the room closed.';
+
+/// How long the online server keeps a room open (`server/README.md`).
+const onlineRoomAge = Duration(hours: 2);
+
+/// What everyone in an online room is told when it reaches [onlineRoomAge].
+const onlineRoomExpired =
+    'Online rooms last 2 hours, so this one closed. Make a new room to keep '
+    'playing.';

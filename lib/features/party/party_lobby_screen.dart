@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -172,7 +175,8 @@ class _LobbyAction extends ConsumerWidget {
         );
       } else {
         hint = here.length < needed
-            ? '${GameCatalog.byId(game).name} needs $needed players.'
+            ? '${GameCatalog.byId(game).name} needs $needed players. Wait for '
+                  'a friend, or pick another game.'
             : notReady.isEmpty
             ? 'Everyone is ready!'
             : notReady.length == 1
@@ -192,7 +196,11 @@ class _LobbyAction extends ConsumerWidget {
       button = null;
     } else {
       final ready = me?.isReady ?? false;
-      hint = ready
+      final missing = needed - here.length;
+      hint = missing > 0
+          ? '${GameCatalog.byId(game).name} needs $needed players. Waiting '
+                'for $missing more...'
+          : ready
           ? 'Waiting for ${room.host.name} to start...'
           : 'Tap Ready when you are.';
       button = GameButton(
@@ -209,9 +217,82 @@ class _LobbyAction extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (room.closesAt case final closesAt?) ClosingSoonNote(closesAt),
         Text(hint, textAlign: TextAlign.center, style: AppText.body),
         if (button != null) ...[const SizedBox(height: AppSpacing.sm), button],
       ],
+    );
+  }
+}
+
+/// An online room near the online server's 2-hour limit: how long is left,
+/// so friends can make a new room before it closes. Shows nothing until
+/// [warnFrom] is left.
+class ClosingSoonNote extends StatefulWidget {
+  const ClosingSoonNote(this.closesAt, {super.key});
+
+  final DateTime closesAt;
+
+  static const warnFrom = Duration(minutes: 15);
+
+  /// The words for [left], or null while there's no need to warn yet.
+  static String? words(Duration left) {
+    if (left > warnFrom) return null;
+    final minutes = (left.inSeconds / 60).ceil();
+    if (minutes <= 1) {
+      return 'This online room closes in a minute. Make a new room to keep '
+          'playing.';
+    }
+    return 'This online room closes in $minutes minutes (they last 2 '
+        'hours). Then make a new room to keep playing.';
+  }
+
+  @override
+  State<ClosingSoonNote> createState() => _ClosingSoonNoteState();
+}
+
+class _ClosingSoonNoteState extends State<ClosingSoonNote> {
+  late final Timer _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = ClosingSoonNote.words(widget.closesAt.difference(clock.now()));
+    if (text == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Container(
+        key: const ValueKey('party-closing-soon'),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs,
+        ),
+        decoration: BoxDecoration(
+          color: AppColors.sunshine,
+          borderRadius: BorderRadius.circular(AppRadius.small),
+          border: Border.all(color: AppColors.navy, width: 2),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.schedule_rounded, color: AppColors.navy),
+            const SizedBox(width: AppSpacing.xs),
+            Expanded(child: Text(text, style: AppText.bodySmall)),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
+
 import '../../models/party_room.dart';
 import '../game_service.dart';
 import '../nearby/nearby_discovery.dart';
@@ -131,6 +133,8 @@ class AppPartyService implements PartyService {
         avatarIndex: avatarIndex,
         capacity: capacity,
         code: server.code,
+        // The relay opened the room a moment ago; a minute early is safe.
+        closesAt: clock.now().add(onlineRoomAge - const Duration(minutes: 1)),
       );
       return;
     }
@@ -155,7 +159,9 @@ class AppPartyService implements PartyService {
   /// The online room's connection is gone for good: the room closes.
   Future<void> _lost(RelayServer server) async {
     if (!identical(_host?.server, server)) return;
-    onNotice?.call(onlineRoomLost);
+    onNotice?.call(
+      _hasExpired(engine.room) ? onlineRoomExpired : onlineRoomLost,
+    );
     await leaveRoom();
   }
 
@@ -182,8 +188,13 @@ class AppPartyService implements PartyService {
     );
     _client = client;
     _isOnline = nearby == null;
+    var last = client.room;
     _clientRoom = client.roomChanges.listen((room) {
-      if (identical(_client, client)) _publish(room);
+      if (!identical(_client, client)) return;
+      final before = last;
+      if (room == null && before != null) _tellWhyEnded(client, before);
+      last = room;
+      _publish(room);
     });
     try {
       await client.join(
@@ -198,6 +209,25 @@ class AppPartyService implements PartyService {
       await _dropClient();
       rethrow;
     }
+  }
+
+  /// A friend's room ended without them leaving: says why.
+  void _tellWhyEnded(PartyClient client, PartyRoom room) {
+    final message = switch (client.endedBy) {
+      null => null,
+      _ when _hasExpired(room) => onlineRoomExpired,
+      PartyEnd.closed => partyClosedBy(room.host.name),
+      PartyEnd.lost => partyConnectionLost,
+    };
+    if (message != null) onNotice?.call(message);
+  }
+
+  /// True once an online room has reached the relay's age limit (give or
+  /// take the minute [closesAt] was set early, and a slow goodbye).
+  static bool _hasExpired(PartyRoom? room) {
+    final closesAt = room?.closesAt;
+    return closesAt != null &&
+        clock.now().isAfter(closesAt.subtract(const Duration(minutes: 1)));
   }
 
   /// The Party Room with [code] announced on this network, waiting up to

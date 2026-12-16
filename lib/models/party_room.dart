@@ -14,6 +14,7 @@ class PartyRoom {
     this.picking = false,
     Set<String> playingIds = const {},
     this.match = 0,
+    this.closesAt,
   }) : players = List.unmodifiable(players),
        awayIds = Set.unmodifiable(awayIds),
        playingIds = Set.unmodifiable(playingIds),
@@ -46,6 +47,10 @@ class PartyRoom {
   /// How many games have started in this room, so a phone can tell a new
   /// game from the one it already joined.
   final int match;
+
+  /// When an online room closes by itself: the online server keeps a room
+  /// for 2 hours at most. Null for nearby rooms, which stay open.
+  final DateTime? closesAt;
 
   bool get isPlaying => playingIds.isNotEmpty;
 
@@ -84,6 +89,7 @@ class PartyRoom {
       picking: picking ?? this.picking,
       playingIds: playingIds ?? this.playingIds,
       match: match ?? this.match,
+      closesAt: closesAt,
     );
   }
 }

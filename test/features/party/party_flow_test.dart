@@ -130,6 +130,7 @@ Future<void> _createRoom(WidgetTester tester, {bool online = false}) async {
 void main() {
   _layoutTests();
   _playTests();
+  _closingTests();
 
   testWidgets('the host opens a room, sees friends arrive, and leaving '
       'closes it', (tester) async {
@@ -584,6 +585,78 @@ void _layoutTests() {
       }
     });
   }
+}
+
+void _closingTests() {
+  test('an online room warns in its last 15 minutes', () {
+    expect(ClosingSoonNote.words(const Duration(minutes: 40)), isNull);
+    expect(ClosingSoonNote.words(const Duration(minutes: 16)), isNull);
+    expect(
+      ClosingSoonNote.words(const Duration(minutes: 14, seconds: 10)),
+      contains('closes in 15 minutes'),
+    );
+    expect(
+      ClosingSoonNote.words(const Duration(seconds: 40)),
+      contains('closes in a minute'),
+    );
+  });
+
+  testWidgets('the warning fits a small phone with big text', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(360, 640),
+            textScaler: TextScaler.linear(1.6),
+          ),
+          child: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(16),
+              child: ClosingSoonNote(
+                DateTime.now().add(const Duration(minutes: 10)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.textContaining('closes in 10 minutes'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a game the room is too small for says what to do, on a '
+      'small phone with big text', (tester) async {
+    final world = _World();
+    await pumpGame(
+      tester,
+      party: world.service,
+      size: const Size(360, 640),
+      textScale: 1.6,
+    );
+    await goToHome(tester);
+    await _createRoom(tester);
+    final riya = await world.friendJoins(tester, 'Riya');
+    await tester.runAsync(
+      () => world.service.pickGame(
+        PartyGames.theImpostor,
+        PartyGames.defaults(PartyGames.theImpostor),
+      ),
+    );
+    await _waitFor(tester, () => riya.room?.game == PartyGames.theImpostor);
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'The Impostor needs 3 players. Wait for a friend, or pick another '
+        'game.',
+      ),
+      findsOneWidget,
+    );
+    expect(_enabled(tester, 'party-start'), isFalse);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 bool _enabled(WidgetTester tester, String key) =>

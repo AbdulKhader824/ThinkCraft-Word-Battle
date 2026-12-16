@@ -64,3 +64,11 @@ abstract interface class PartyService {
 
   void dispose();
 }
+
+/// What a friend is told when the host closes the Party Room.
+String partyClosedBy(String hostName) => '$hostName closed the room.';
+
+/// What a friend is told when their connection to the room is lost.
+const partyConnectionLost =
+    'Lost the connection to the room. Check your internet or Wi-Fi, then '
+    'join again with the code.';

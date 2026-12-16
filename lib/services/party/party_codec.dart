@@ -1,3 +1,5 @@
+import 'package:clock/clock.dart';
+
 import '../../models/party_room.dart';
 import '../../models/player.dart';
 
@@ -42,6 +44,8 @@ abstract final class PartyCodec {
     'picking': room.picking,
     'playing': room.playingIds.toList(),
     'match': room.match,
+    // As time left, because phone clocks differ.
+    'closesIn': room.closesAt?.difference(clock.now()).inMilliseconds,
   };
 
   static PartyRoom decode(Map<String, Object?> json) {
@@ -61,6 +65,10 @@ abstract final class PartyCodec {
           id! as String,
       },
       match: json['match'] as int? ?? 0,
+      closesAt: switch (json['closesIn']) {
+        final int ms => clock.now().add(Duration(milliseconds: ms)),
+        _ => null,
+      },
     );
   }
 

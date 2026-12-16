@@ -41,6 +41,16 @@ class MemoryRelay {
     return socket;
   }
 
+  /// The room reached the relay's age limit: everyone is cut off.
+  void expire(String code) {
+    final room = _rooms.remove(code);
+    if (room == null) return;
+    room.host?._end(RelayCode.expired);
+    for (final guest in room.guests.values) {
+      guest._end(RelayCode.expired);
+    }
+  }
+
   /// The room's host didn't come back in time.
   void hostTimesOut(String code) {
     final room = _rooms.remove(code);

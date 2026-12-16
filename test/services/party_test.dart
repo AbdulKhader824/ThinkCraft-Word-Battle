@@ -1,5 +1,8 @@
 import 'dart:math';
 
+import 'package:clock/clock.dart';
+import 'package:fake_async/fake_async.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:thinkcraft_word_battle/models/bomb_room.dart';
 import 'package:thinkcraft_word_battle/models/impostor_room.dart';
@@ -12,6 +15,7 @@ import 'package:thinkcraft_word_battle/services/party/app_party_service.dart';
 import 'package:thinkcraft_word_battle/services/party/party_client.dart';
 import 'package:thinkcraft_word_battle/services/party/party_codec.dart';
 import 'package:thinkcraft_word_battle/services/party/party_engine.dart';
+import 'package:thinkcraft_word_battle/services/party/party_service.dart';
 import 'package:thinkcraft_word_battle/services/pass_the_bomb/bomb_client.dart';
 import 'package:thinkcraft_word_battle/services/rules/party_games.dart';
 
@@ -36,8 +40,12 @@ class _World {
     random: Random(seed),
   );
 
+  /// What each phone was told, by seed.
+  final notices = <int, List<String>>{};
+
   AppPartyService phone({int seed = 1, bool withOnline = true}) {
     return AppPartyService(
+      onNotice: (notices[seed] = []).add,
       engine: PartyEngine(random: Random(seed)),
       finder: finder,
       beacon: beacon,
@@ -257,6 +265,93 @@ void main() {
     });
   });
 
+  group('when the room ends', () {
+    test('friends hear the host closed it; nobody hears about leaving '
+        'on purpose', () async {
+      final host = world.phone();
+      await host.createRoom(playerName: 'Sam', avatarIndex: 1, capacity: 4);
+      await world.hear(host);
+      final code = host.room!.code;
+      final riya = world.phone(seed: 2);
+      final kai = world.phone(seed: 3);
+      await riya.joinRoom(playerName: 'Riya', avatarIndex: 2, roomCode: code);
+      await kai.joinRoom(playerName: 'Kai', avatarIndex: 3, roomCode: code);
+      await _settle();
+
+      await kai.leaveRoom();
+      await host.leaveRoom();
+      await _settle();
+      expect(riya.room, isNull);
+      expect(world.notices[2], [partyClosedBy('Sam')]);
+      expect(world.notices[3], isEmpty);
+      expect(world.notices[1], isEmpty);
+    });
+
+    test('a friend whose connection is gone for good is told', () {
+      fakeAsync((async) {
+        final host = world.phone();
+        final riya = world.phone(seed: 2);
+        host.createRoom(
+          playerName: 'Sam',
+          avatarIndex: 1,
+          capacity: 4,
+          online: true,
+        );
+        async.elapse(const Duration(seconds: 1));
+        riya.joinRoom(
+          playerName: 'Riya',
+          avatarIndex: 2,
+          roomCode: host.room!.code,
+        );
+        async.elapse(const Duration(seconds: 1));
+        expect(riya.room, isNotNull);
+
+        world.relay.reachable = false;
+        world.relay.guestSockets.last.drop();
+        async.elapse(const Duration(minutes: 1));
+        expect(riya.room, isNull);
+        expect(world.notices[2], [partyConnectionLost]);
+        expect(host.room!.players, hasLength(2));
+      });
+    });
+
+    test('an online room shows when it closes, and everyone is told why '
+        'when it reaches 2 hours', () {
+      fakeAsync((async) {
+        final host = world.phone();
+        final riya = world.phone(seed: 2);
+        host.createRoom(
+          playerName: 'Sam',
+          avatarIndex: 1,
+          capacity: 4,
+          online: true,
+        );
+        async.elapse(const Duration(seconds: 1));
+        final code = host.room!.code;
+        riya.joinRoom(playerName: 'Riya', avatarIndex: 2, roomCode: code);
+        async.elapse(const Duration(seconds: 1));
+
+        final left = riya.room!.closesAt!.difference(clock.now());
+        expect(left.inMinutes, inInclusiveRange(118, 119));
+        expect(host.room!.closesAt, isNotNull);
+
+        async.elapse(const Duration(hours: 2));
+        world.relay.expire(code);
+        async.elapse(const Duration(minutes: 1));
+        expect(host.room, isNull);
+        expect(riya.room, isNull);
+        expect(world.notices[1], [onlineRoomExpired]);
+        expect(world.notices[2], [onlineRoomExpired]);
+      });
+    });
+
+    test('a nearby room never closes by itself', () async {
+      final host = world.phone();
+      await host.createRoom(playerName: 'Sam', avatarIndex: 1, capacity: 4);
+      expect(host.room!.closesAt, isNull);
+    });
+  });
+
   test('rooms travel between phones unchanged', () {
     final engine = PartyEngine(random: Random(4))
       ..createRoom(hostName: 'Sam', avatarIndex: 1, capacity: 5);
@@ -272,7 +367,20 @@ void main() {
     ]);
     expect(copy.awayIds, {id});
     expect(copy.emptySeats, 3);
+    expect(copy.closesAt, isNull);
     expect(PartyRoom.minPlayers, 2);
+
+    // An online room's closing time travels as time left.
+    final closing = PartyEngine()
+      ..createRoom(
+        hostName: 'Sam',
+        avatarIndex: 1,
+        capacity: 4,
+        closesAt: DateTime.now().add(const Duration(minutes: 30)),
+      );
+    final left = PartyCodec.decode(PartyCodec.encode(closing.room!)).closesAt!
+        .difference(DateTime.now());
+    expect(left.inMinutes, inInclusiveRange(29, 30));
   });
 
   group('picking a game', () {

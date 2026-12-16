@@ -332,6 +332,41 @@ void main() {
     });
   });
 
+  test('a friend who joins while a game is on waits in the room, and '
+      'plays the next one', () async {
+    final (host, [riya]) = await world.readyRoom();
+    await host.party.startGame();
+    await _settle(5);
+
+    final kai = world.phone(5);
+    await kai.party.joinRoom(
+      playerName: 'Kai',
+      avatarIndex: 5,
+      roomCode: host.party.room!.code,
+    );
+    await _settle(3);
+    final kaiId = kai.party.localPlayerId!;
+    expect(kai.party.room!.isPlaying, isTrue);
+    expect(kai.party.room!.playingIds, isNot(contains(kaiId)));
+    expect(kai.party.inGame, isFalse);
+    expect(kai.bomb.room, isNull);
+    expect(host.bomb.room!.players.map((p) => p.name), ['Sam', 'Friend0']);
+
+    await host.party.backToRoom();
+    await _settle(5);
+    expect(host.party.room!.isPlaying, isFalse);
+    await riya.party.setReady(true);
+    await kai.party.setReady(true);
+    await _settle();
+    await host.party.startGame();
+    await _settle(5);
+    expect(kai.bomb.room!.players.map((p) => p.name), [
+      'Sam',
+      'Friend0',
+      'Kai',
+    ]);
+  });
+
   test('the host leaving the room ends the game too', () async {
     final (host, [riya]) = await world.readyRoom();
     await host.party.startGame();

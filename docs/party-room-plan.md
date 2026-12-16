@@ -59,10 +59,15 @@ update (build 6).
   implements `PartyGame` (`hostInParty`, `joinInParty`), and starts by
   itself once every phone has joined (or after 15 seconds with those who
   did), skipping its own lobby.
-- [ ] **5. Edge cases and polish.** Joining mid-game waits in the lobby;
+- [x] **5. Edge cases and polish.** Joining mid-game waits in the lobby;
   drops and rejoins; the host leaving closes the room; too few players
   after a game; the relay's 2-hour room limit; music; large text and small
-  phones.
+  phones. Built: friends are told why the room ended ("Sam closed the
+  room.", a lost connection, or the 2-hour limit); an online room carries
+  `closesAt` and the lobby warns in its last 15 minutes; a game the room
+  is too small for says to wait or pick another. Joining mid-game, drops,
+  the host leaving and music already worked from phase 4 and are tested.
+  The game grid on the Party Room tab stays until phase 6.
 - [ ] **6. Clean-up and release.** Remove each game's own Create and Join
   and the per-game Join Room screen; docs, How to Play, store screenshots
   and listing; version 1.0.0+6 and the App Bundle.

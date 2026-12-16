@@ -7,6 +7,15 @@ import '../nearby/refusal.dart';
 import 'party_channel.dart';
 import 'party_codec.dart';
 
+/// Why a friend's Party Room ended without this phone leaving it.
+enum PartyEnd {
+  /// The host closed it (or left).
+  closed,
+
+  /// The connection dropped and couldn't get back.
+  lost,
+}
+
 /// Sits in a friend's Party Room from a guest's phone. The host's phone
 /// keeps the room; this shows the room the host sends, and reconnects by
 /// itself if the connection drops for a moment.
@@ -30,7 +39,11 @@ class PartyClient {
   String? _address;
   int? _port;
   bool _ended = false;
+  PartyEnd? _endedBy;
   Completer<void>? _greeting;
+
+  /// Why the room ended, if it ended without this phone leaving it.
+  PartyEnd? get endedBy => _endedBy;
 
   /// The open channel to the game the room is playing, if any.
   ChannelLink? _channel;
@@ -49,6 +62,7 @@ class PartyClient {
     required int avatarIndex,
   }) async {
     _ended = false;
+    _endedBy = null;
     _address = address;
     _port = port;
     await _open({
@@ -109,6 +123,8 @@ class PartyClient {
       case PartyMessage.room:
         _publish(PartyCodec.decode(message['room']! as Map<String, Object?>));
       case PartyMessage.closed:
+        _endedBy = PartyEnd.closed;
+        _end();
       case PartyMessage.removed:
         _end();
     }
@@ -139,6 +155,8 @@ class PartyClient {
         if (_ended) break;
       }
     }
+    if (_ended) return;
+    _endedBy = PartyEnd.lost;
     _end();
   }
 

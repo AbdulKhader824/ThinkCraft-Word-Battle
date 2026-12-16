@@ -26,12 +26,14 @@ class PartyEngine {
 
   Stream<PartyRoom?> get roomChanges => _changes.stream;
 
-  /// Opens a room. An online room passes the [code] the relay holds for it.
+  /// Opens a room. An online room passes the [code] the relay holds for
+  /// it, and when the relay will close it ([closesAt]).
   void createRoom({
     required String hostName,
     required int avatarIndex,
     required int capacity,
     String? code,
+    DateTime? closesAt,
   }) {
     _nextGuestNumber = 1;
     _publish(
@@ -50,6 +52,7 @@ class PartyEngine {
             isReady: true,
           ),
         ],
+        closesAt: closesAt,
       ),
     );
   }
