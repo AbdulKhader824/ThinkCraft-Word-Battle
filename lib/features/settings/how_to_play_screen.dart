@@ -14,7 +14,7 @@ class HowToPlayScreen extends StatelessWidget {
     return RulesScreen(
       onBack: () => goBackOrHome(context),
       steps: const [
-        RuleStep(Icons.groups_rounded, AppColors.mint, 'Make or join a room'),
+        RuleStep(Icons.groups_rounded, AppColors.mint, 'Meet in a Party Room'),
         RuleStep(
           Icons.abc_rounded,
           AppColors.sky,
@@ -53,8 +53,8 @@ class HowToPlayScreen extends StatelessWidget {
       tip: 'Unusual answers score more, because nobody else thinks of them!',
       details: const [
         RuleDetail(
-          'Make a room',
-          'Create a room, or join one with a code. Play with 2 to 8 players. The host picks how many rounds and which categories.',
+          'Get together',
+          'Meet in a Party Room with 2 to 8 players, and the host picks Word Battle: how many rounds, the timer and which categories. Or practise on your own with bots, from the Party Room tab.',
         ),
         RuleDetail(
           'Pick a letter',

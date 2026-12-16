@@ -19,14 +19,9 @@ import '../../services/rules/room_input_rules.dart';
 import '../../services/sound_service.dart';
 import '../lobby/room_form_widgets.dart';
 import '../party/name_dialog.dart';
-import 'game_catalog.dart';
-import 'game_grid.dart';
 
 /// The Party Room tab: one room for every game where everyone plays on
 /// their own phone. Create or join a room, then pick games inside it.
-///
-/// Picking games inside the room comes in a later phase; until then the
-/// games below still open their own start screens.
 class PartyRoomTab extends ConsumerStatefulWidget {
   const PartyRoomTab({super.key});
 
@@ -51,10 +46,8 @@ class _PartyRoomTabState extends ConsumerState<PartyRoomTab> {
     super.dispose();
   }
 
-  void _create() {
-    playSoundFrom(context, GameSound.tap);
-    context.push(AppRoutes.partyCreate);
-  }
+  // Create Room is a GameButton, which plays its own tap.
+  void _create() => context.push(AppRoutes.partyCreate);
 
   /// Joins the room with the typed code, nearby or online. The router
   /// moves to the room by itself once the host lets this phone in.
@@ -91,13 +84,6 @@ class _PartyRoomTabState extends ConsumerState<PartyRoomTab> {
     } finally {
       if (mounted) setState(() => _joining = false);
     }
-  }
-
-  void _openGame(GameInfo game) {
-    final route = game.route;
-    if (route == null) return;
-    playSoundFrom(context, GameSound.tap);
-    context.push(route);
   }
 
   void _practice() {
@@ -145,16 +131,6 @@ class _PartyRoomTabState extends ConsumerState<PartyRoomTab> {
               ),
             ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Entrance(
-          index: 3,
-          child: Text('Games to play together', style: AppText.heading),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Entrance(
-          index: 4,
-          child: GameGrid(games: GameCatalog.partyGames, onOpen: _openGame),
         ),
       ],
     );

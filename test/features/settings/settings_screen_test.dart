@@ -99,26 +99,12 @@ void main() {
     expect((at(6).dx + at(7).dx) / 2, moreOrLessEquals(at(4).dx));
   });
 
-  testWidgets('the saved name fills in Create Room', (tester) async {
+  testWidgets('the saved name fills in Practice', (tester) async {
     await pumpGame(
       tester,
       profiles: MemoryProfileStore(const PlayerProfile(name: 'Sam')),
     );
-    await goToWordBattle(tester);
-
-    await tapAndSettle(tester, buttonLabelled('Create Room'));
-
-    expect(find.text('Sam'), findsOneWidget);
-  });
-
-  testWidgets('the saved name fills in Join Room', (tester) async {
-    await pumpGame(
-      tester,
-      profiles: MemoryProfileStore(const PlayerProfile(name: 'Sam')),
-    );
-    await goToWordBattle(tester);
-
-    await tapAndSettle(tester, buttonLabelled('Join Room'));
+    await goToPractice(tester);
 
     expect(find.text('Sam'), findsOneWidget);
   });
@@ -128,11 +114,9 @@ void main() {
   ) async {
     final store = MemoryProfileStore(const PlayerProfile(avatarIndex: 6));
     await pumpGame(tester, profiles: store);
-    await goToWordBattle(tester);
-
-    await tapAndSettle(tester, buttonLabelled('Create Room'));
+    await goToPractice(tester);
     await tester.enterText(find.byType(TextFormField).first, 'Kai');
-    await tapAndSettle(tester, buttonLabelled('Create Room'));
+    await tapAndSettle(tester, buttonLabelled('Start Practice'));
 
     final room = gameService(tester).room!;
     expect(room.host.avatarIndex, 6);

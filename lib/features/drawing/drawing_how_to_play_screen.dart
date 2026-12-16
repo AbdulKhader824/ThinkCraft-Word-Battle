@@ -13,7 +13,7 @@ class DrawingHowToPlayScreen extends StatelessWidget {
     return RulesScreen(
       onBack: () => goBackOrHome(context),
       steps: const [
-        RuleStep(Icons.groups_rounded, AppColors.sky, 'Make or join a room'),
+        RuleStep(Icons.groups_rounded, AppColors.sky, 'Meet in a Party Room'),
         RuleStep(Icons.style_rounded, AppColors.peach, 'Pick 1 of 3 words'),
         RuleStep(Icons.brush_rounded, AppColors.mint, 'Draw it. No letters!'),
         RuleStep(
@@ -44,7 +44,7 @@ class DrawingHowToPlayScreen extends StatelessWidget {
       details: const [
         RuleDetail(
           'Get together',
-          'The host creates a room, nearby (same Wi-Fi or the host\'s hotspot) or online, and friends tap Join Room on their own phones.',
+          'Meet in a Party Room, nearby (same Wi-Fi or the host\'s hotspot) or online, with 2 to 8 players. The host picks Guess the Drawing.',
         ),
         RuleDetail(
           'Pick a word',

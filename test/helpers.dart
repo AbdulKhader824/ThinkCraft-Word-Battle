@@ -114,10 +114,17 @@ Future<void> goToHome(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Goes from the hub into Word Battle, where Create and Join Room are.
-Future<void> goToWordBattle(WidgetTester tester) async {
+/// Goes from the hub to Practice Word Battle, through the Party Room
+/// tab's link.
+Future<void> goToPractice(WidgetTester tester) async {
   await goToHome(tester);
-  await openGameTile(tester, 'word_battle');
+  final link = find.text('Practice Word Battle with bots');
+  await tester.scrollUntilVisible(
+    link,
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tapAndSettle(tester, link);
 }
 
 /// Scrolls the hub's open tab to a game's tile, then taps it.

@@ -131,6 +131,7 @@ void main() {
   _layoutTests();
   _playTests();
   _closingTests();
+  _settingsTests();
 
   testWidgets('the host opens a room, sees friends arrive, and leaving '
       'closes it', (tester) async {
@@ -656,6 +657,42 @@ void _closingTests() {
     );
     expect(_enabled(tester, 'party-start'), isFalse);
     expect(tester.takeException(), isNull);
+  });
+}
+
+void _settingsTests() {
+  testWidgets('each game\'s settings link to its How to Play, and The '
+      'Impostor online asks for a voice call', (tester) async {
+    final world = _World();
+    await pumpGame(tester, party: world.service);
+    await goToHome(tester);
+    await _createRoom(tester, online: true);
+    final router = ProviderScope.containerOf(
+      tester.element(find.byType(ThinkCraftApp)),
+    ).read(routerProvider);
+
+    router.push(AppRoutes.partySettingsFor(PartyGames.theImpostor));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('voice call'), findsOneWidget);
+    expect(find.text('Word topics (7 of 7)'), findsOneWidget);
+    // A topic can be turned off.
+    await tapAndSettle(tester, find.byKey(const ValueKey('topic-animals')));
+    expect(find.text('Word topics (6 of 7)'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('party-how-to-play')));
+    expect(currentRoute(tester), AppRoutes.impostorHowToPlay);
+    expect(find.text('Meet in a Party Room'), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    router.pop();
+    await tester.pumpAndSettle();
+
+    // Other games don't need a call.
+    router.push(AppRoutes.partySettingsFor(PartyGames.passTheBomb));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('voice call'), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('party-how-to-play')));
+    expect(currentRoute(tester), AppRoutes.bombHowToPlay);
   });
 }
 

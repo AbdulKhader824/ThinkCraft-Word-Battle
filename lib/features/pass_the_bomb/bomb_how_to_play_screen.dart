@@ -13,7 +13,7 @@ class BombHowToPlayScreen extends StatelessWidget {
     return RulesScreen(
       onBack: () => goBackOrHome(context),
       steps: const [
-        RuleStep(Icons.groups_rounded, AppColors.sky, 'Make or join a room'),
+        RuleStep(Icons.groups_rounded, AppColors.sky, 'Meet in a Party Room'),
         RuleStep(
           Icons.local_fire_department_rounded,
           AppColors.peach,
@@ -60,7 +60,7 @@ class BombHowToPlayScreen extends StatelessWidget {
       details: const [
         RuleDetail(
           'Get together',
-          'The host creates a room, nearby or online, and 1 to 7 friends tap Join Room.',
+          'Meet in a Party Room with 2 to 8 players, and the host picks Pass the Bomb.',
         ),
         RuleDetail(
           'The bomb is lit',

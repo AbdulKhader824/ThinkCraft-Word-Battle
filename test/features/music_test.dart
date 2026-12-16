@@ -22,19 +22,19 @@ void main() {
   test('each game has its own tune once it starts; menus share one', () {
     expect(musicForRoute(AppRoutes.home), GameMusic.menu);
     expect(musicForRoute(AppRoutes.settings), GameMusic.menu);
-    expect(musicForRoute(AppRoutes.wordBattle), GameMusic.menu);
+    expect(musicForRoute(AppRoutes.partyLobby), GameMusic.menu);
     expect(musicForRoute(AppRoutes.createRoom), GameMusic.menu);
     expect(musicForRoute(AppRoutes.truthOrDareSetup), GameMusic.menu);
 
     expect(musicForRoute(AppRoutes.lobby), GameMusic.wordBattle);
     expect(musicForRoute(AppRoutes.answering), GameMusic.wordBattle);
     expect(musicForRoute(AppRoutes.drawingPlay), GameMusic.guessTheDrawing);
-    expect(musicForRoute(AppRoutes.impostorLobby), GameMusic.theImpostor);
+    expect(musicForRoute(AppRoutes.impostorPlay), GameMusic.theImpostor);
     expect(musicForRoute(AppRoutes.mostLikelyResults), GameMusic.mostLikelyTo);
     expect(musicForRoute(AppRoutes.truthOrDarePlay), GameMusic.truthOrDare);
     expect(musicForRoute(AppRoutes.truthOrDareResults), GameMusic.truthOrDare);
     expect(musicForRoute(AppRoutes.bombPlay), GameMusic.passTheBomb);
-    expect(musicForRoute(AppRoutes.bombCreate), GameMusic.menu);
+    expect(musicForRoute(AppRoutes.bombHowToPlay), GameMusic.menu);
     expect(musicForRoute(AppRoutes.charadesPlay), GameMusic.dumbCharades);
     expect(musicForRoute(AppRoutes.charadesSetup), GameMusic.menu);
   });

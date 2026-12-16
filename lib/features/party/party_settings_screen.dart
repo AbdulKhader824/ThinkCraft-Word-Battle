@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_text.dart';
 import '../../core/widgets/game_button.dart';
 import '../../core/widgets/game_card.dart';
 import '../../core/widgets/game_screen.dart';
@@ -18,9 +20,8 @@ import '../../models/most_likely_room.dart';
 import '../../services/party/party_providers.dart';
 import '../../services/rules/party_games.dart';
 import '../hub/game_catalog.dart';
-import '../impostor/impostor_create_screen.dart';
+import 'topic_pickers.dart';
 import '../lobby/room_form_widgets.dart';
-import '../most_likely/most_likely_create_screen.dart';
 
 /// The host sets up the game they picked for the room: only the game's own
 /// settings, since who is playing is already settled by the room.
@@ -68,16 +69,55 @@ class _PartySettingsScreenState extends ConsumerState<PartySettingsScreen> {
         icon: Icons.check_circle_rounded,
         onPressed: _choose,
       ),
-      child: GameCard(
-        sticker: SvgPicture.asset(AppAssets.star, width: 44),
-        foldedCorner: true,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: _fields(),
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GameCard(
+            sticker: SvgPicture.asset(AppAssets.star, width: 44),
+            foldedCorner: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: _fields(),
+            ),
+          ),
+          // Clues are said out loud, so friends far away need a call.
+          if (widget.game == PartyGames.theImpostor &&
+              ref.read(partyServiceProvider).isOnline) ...[
+            const SizedBox(height: AppSpacing.md),
+            const VoiceCallNote(),
+          ],
+          const SizedBox(height: AppSpacing.xs),
+          Center(
+            child: TextButton.icon(
+              key: const ValueKey('party-how-to-play'),
+              onPressed: () => context.push(howToPlayRoute(widget.game)),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.navy,
+                minimumSize: const Size(0, AppSizes.minTapTarget),
+              ),
+              icon: const Icon(Icons.menu_book_rounded),
+              label: Text(
+                'How to Play',
+                style: AppText.bodySmall.copyWith(
+                  decoration: TextDecoration.underline,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
+
+  /// Each game's How to Play screen.
+  static String howToPlayRoute(String game) => switch (game) {
+    PartyGames.wordBattle => AppRoutes.howToPlay,
+    PartyGames.guessTheDrawing => AppRoutes.drawingHowToPlay,
+    PartyGames.theImpostor => AppRoutes.impostorHowToPlay,
+    PartyGames.mostLikelyTo => AppRoutes.mostLikelyHowToPlay,
+    PartyGames.passTheBomb => AppRoutes.bombHowToPlay,
+    _ => throw ArgumentError.value(game, 'game'),
+  };
 
   List<Widget> _fields() {
     const gap = SizedBox(height: AppSpacing.lg);

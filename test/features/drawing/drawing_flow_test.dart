@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -8,7 +9,6 @@ import 'package:thinkcraft_word_battle/services/drawing/app_drawing_service.dart
 import 'package:thinkcraft_word_battle/services/drawing/drawing_client.dart';
 import 'package:thinkcraft_word_battle/services/drawing/drawing_engine.dart';
 import 'package:thinkcraft_word_battle/services/drawing/drawing_host.dart';
-import 'package:thinkcraft_word_battle/services/nearby/nearby_discovery.dart';
 import 'package:thinkcraft_word_battle/services/nearby/nearby_link.dart';
 
 import '../../fakes.dart';
@@ -66,98 +66,27 @@ Future<void> _waitFor(WidgetTester tester, bool Function() done) async {
 Future<void> _openDrawing(WidgetTester tester, _Table table) async {
   await pumpGame(tester, drawing: table.service);
   await goToHome(tester);
-  await openRoute(tester, AppRoutes.drawing);
+}
+
+/// Opens a room on this phone. Games start inside a Party Room, which
+/// skips the game's own lobby, so the tests open one directly.
+Future<void> _createRoom(
+  WidgetTester tester,
+  _Table table, {
+  int rounds = 2,
+}) async {
+  await tester.runAsync(
+    () => table.service.createRoom(
+      playerName: 'Sam',
+      avatarIndex: 1,
+      capacity: 4,
+      settings: DrawingSettings(rounds: rounds),
+    ),
+  );
+  await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('the hub card opens Guess the Drawing', (tester) async {
-    await pumpGame(tester);
-    await goToHome(tester);
-    await openRoute(tester, AppRoutes.drawing);
-
-    expect(find.text('Guess the Drawing'), findsOneWidget);
-    expect(buttonLabelled('Create Room'), findsOneWidget);
-    expect(buttonLabelled('Join Room'), findsOneWidget);
-  });
-
-  testWidgets('Create Room has no practice, and asks rounds, time and words', (
-    tester,
-  ) async {
-    final table = _Table();
-    await _openDrawing(tester, table);
-    await tapAndSettle(tester, buttonLabelled('Create Room'));
-
-    expect(find.byKey(const ValueKey('mode-practice')), findsNothing);
-    expect(find.byKey(const ValueKey('mode-nearby')), findsOneWidget);
-    expect(find.text('How many players?'), findsOneWidget);
-    expect(find.text('How many rounds?'), findsOneWidget);
-    expect(find.text('Time to draw'), findsOneWidget);
-    expect(find.text('How hard are the words?'), findsOneWidget);
-  });
-
-  testWidgets('the host can leave the lobby, which closes the room', (
-    tester,
-  ) async {
-    final table = _Table();
-    await _openDrawing(tester, table);
-    await tapAndSettle(tester, buttonLabelled('Create Room'));
-    await tester.enterText(find.byType(TextFormField).first, 'Sam');
-    FocusManager.instance.primaryFocus?.unfocus();
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(buttonLabelled('Create Room'));
-    await tester.pumpAndSettle();
-    await tester.tap(buttonLabelled('Create Room'));
-    await _waitFor(
-      tester,
-      () => currentRoute(tester) == AppRoutes.drawingLobby,
-    );
-    await tester.pumpAndSettle();
-    expect(currentRoute(tester), AppRoutes.drawingLobby);
-    expect(find.text('Leave the game?'), findsNothing);
-
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.text('Leave the game?'), findsOneWidget);
-    await tester.tap(buttonLabelled('Leave Game'));
-    await _waitFor(tester, () => currentRoute(tester) == AppRoutes.home);
-    await tester.pumpAndSettle();
-
-    expect(currentRoute(tester), AppRoutes.home);
-    expect(table.engine.room, isNull);
-    expect(table.beacon.announcing, isFalse);
-  });
-
-  testWidgets("each game's Join Room only lists its own rooms", (tester) async {
-    const wordBattle = NearbyRoomInfo(
-      code: 'ABC234',
-      hostName: 'Ali',
-      hostAvatar: 1,
-      playerCount: 1,
-      address: '10.0.0.2',
-      port: nearbyGamePort,
-    );
-    const drawing = NearbyRoomInfo(
-      code: 'XYZ789',
-      hostName: 'Meera',
-      hostAvatar: 2,
-      playerCount: 1,
-      address: '10.0.0.3',
-      port: nearbyGamePort,
-      game: NearbyRoomInfo.guessTheDrawing,
-    );
-    final finder = FakeRoomFinder([wordBattle, drawing]);
-    await pumpGame(tester, finder: finder);
-    await goToHome(tester);
-
-    await openRoute(tester, AppRoutes.drawingJoin);
-    expect(find.text("Meera's room"), findsOneWidget);
-    expect(find.text("Ali's room"), findsNothing);
-
-    await openRoute(tester, AppRoutes.joinRoom);
-    expect(find.text("Ali's room"), findsOneWidget);
-    expect(find.text("Meera's room"), findsNothing);
-  });
-
   testWidgets('a guest sees blanks, guesses, and is told they got it', (
     tester,
   ) async {
@@ -172,31 +101,17 @@ void main() {
     final table = _Table();
     DrawingHost(engine: hostEngine, server: table.server).start();
     await _openDrawing(tester, table);
-    await tapAndSettle(tester, buttonLabelled('Join Room'));
-    await tester.enterText(find.byType(TextFormField).first, 'Sam');
-    await tester.enterText(
-      find.byType(TextFormField).at(1),
-      hostEngine.room!.code,
+    // The host's phone runs on the test's clock, so the join finishes as
+    // the test pumps.
+    unawaited(
+      table.service.joinRoom(
+        playerName: 'Sam',
+        roomCode: hostEngine.room!.code,
+        hostAddress: '10.0.0.9',
+      ),
     );
-    await tapAndSettle(
-      tester,
-      find.text("Can't see the room? Type the address"),
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('host-address')),
-      '10.0.0.9',
-    );
-    await tester.ensureVisible(buttonLabelled('Join Room').last);
-    await tester.pump();
-    await tester.tap(buttonLabelled('Join Room').last);
-    await _waitFor(
-      tester,
-      () => currentRoute(tester) == AppRoutes.drawingLobby,
-    );
-    expect(currentRoute(tester), AppRoutes.drawingLobby);
-
-    await tester.pumpAndSettle();
-    await tapAndSettle(tester, buttonLabelled("I'm Ready"));
+    await _waitFor(tester, () => table.service.room != null);
+    unawaited(table.service.setReady(true));
     await _waitFor(tester, () => hostEngine.room!.canStart);
     hostEngine
       ..startGame(DrawingEngine.hostId)
@@ -235,26 +150,9 @@ void main() {
   ) async {
     final table = _Table();
     await _openDrawing(tester, table);
-    await tapAndSettle(tester, buttonLabelled('Create Room'));
-    await tester.enterText(find.byType(TextFormField).first, 'Sam');
-    await tapAndSettle(tester, find.byKey(const ValueKey('round-count-1')));
-    await tester.runAsync(() async {
-      await tester.tap(buttonLabelled('Create Room'));
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-    });
-    await tester.pumpAndSettle();
-
-    expect(currentRoute(tester), AppRoutes.drawingLobby);
-    expect(find.text('Waiting for friends to join...'), findsOneWidget);
-    expect(find.text('Leave the game?'), findsNothing);
-    expect(table.beacon.describe!().game, NearbyRoomInfo.guessTheDrawing);
-
+    await _createRoom(tester, table, rounds: 1);
     final riya = await table.friendJoins(tester, 'Riya');
-    await tester.pumpAndSettle();
-    expect(find.text('Riya'), findsOneWidget);
-    expect(find.text('Everyone is ready!'), findsOneWidget);
-
-    await tapAndSettle(tester, buttonLabelled('Start Game'));
+    await tester.runAsync(table.service.startGame);
     await pumpFrames(tester);
     expect(currentRoute(tester), AppRoutes.drawingPlay);
     expect(find.text('Pick a word to draw'), findsOneWidget);

@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:thinkcraft_word_battle/app/router.dart';
 import 'package:thinkcraft_word_battle/models/bomb_room.dart';
-import 'package:thinkcraft_word_battle/services/nearby/nearby_discovery.dart';
 import 'package:thinkcraft_word_battle/services/nearby/nearby_link.dart';
 import 'package:thinkcraft_word_battle/services/pass_the_bomb/app_bomb_service.dart';
 import 'package:thinkcraft_word_battle/services/pass_the_bomb/bomb_client.dart';
@@ -73,26 +72,30 @@ Future<void> _open(
 }) async {
   await pumpGame(tester, bomb: table.service, sounds: sounds);
   await goToHome(tester);
-  await openRoute(tester, AppRoutes.bomb);
 }
 
-Future<void> _createRoom(WidgetTester tester, {int lives = 2}) async {
-  await tapAndSettle(tester, buttonLabelled('Create Room'));
-  await tester.enterText(find.byType(TextFormField).first, 'Sam');
-  FocusManager.instance.primaryFocus?.unfocus();
+/// Opens a room on this phone. Games start inside a Party Room, which
+/// skips the game's own lobby, so the tests open one directly.
+Future<void> _createRoom(
+  WidgetTester tester,
+  _Table table, {
+  int lives = 2,
+}) async {
+  await tester.runAsync(
+    () => table.service.createRoom(
+      playerName: 'Sam',
+      avatarIndex: 1,
+      capacity: 4,
+      settings: BombSettings(lives: lives),
+    ),
+  );
   await tester.pumpAndSettle();
-  if (lives != 2) {
-    await tester.ensureVisible(find.byKey(ValueKey('lives-$lives')));
-    await tapAndSettle(tester, find.byKey(ValueKey('lives-$lives')));
-  }
-  await tester.ensureVisible(buttonLabelled('Create Room'));
-  await tester.pumpAndSettle();
-  await tester.runAsync(() async {
-    await tester.tap(buttonLabelled('Create Room'));
-    await Future<void>.delayed(const Duration(milliseconds: 50));
-  });
-  await _waitFor(tester, () => currentRoute(tester) == AppRoutes.bombLobby);
-  await tester.pumpAndSettle();
+}
+
+/// The host starts the game once friends are in.
+Future<void> _start(WidgetTester tester, _Table table) async {
+  await tester.runAsync(table.service.startGame);
+  await pumpFrames(tester);
 }
 
 /// Moves the bomb (from whoever has it) until [who] holds it.
@@ -106,47 +109,15 @@ Future<void> _passUntil(WidgetTester tester, _Table table, String who) async {
 }
 
 void main() {
-  testWidgets('the hub card opens Pass the Bomb', (tester) async {
-    await pumpGame(tester);
-    await goToHome(tester);
-    await openRoute(tester, AppRoutes.bomb);
-
-    expect(find.text('Pass the Bomb'), findsOneWidget);
-    expect(buttonLabelled('Create Room'), findsOneWidget);
-    expect(buttonLabelled('Join Room'), findsOneWidget);
-    await tapAndSettle(tester, buttonLabelled('How to Play'));
-    expect(find.text('Solve a puzzle to pass it'), findsOneWidget);
-  });
-
-  testWidgets('Create Room asks players, lives and puzzles', (tester) async {
-    final table = _Table();
-    await _open(tester, table);
-    await tapAndSettle(tester, buttonLabelled('Create Room'));
-
-    expect(find.byKey(const ValueKey('mode-practice')), findsNothing);
-    expect(find.byKey(const ValueKey('player-count-2')), findsOneWidget);
-    expect(find.text('How many lives each?'), findsOneWidget);
-    expect(find.byKey(const ValueKey('lives-3')), findsOneWidget);
-    expect(find.byKey(const ValueKey('level-hard')), findsOneWidget);
-  });
-
   testWidgets('a game: the holder solves to pass, then boom and results', (
     tester,
   ) async {
     final sounds = FakeSoundPlayer();
     final table = _Table();
     await _open(tester, table, sounds: sounds);
-    await _createRoom(tester, lives: 1);
-    expect(find.text('Waiting for 1 more friend to join...'), findsOneWidget);
-    expect(find.text('1 life each · Easy puzzles'), findsOneWidget);
-    expect(table.beacon.describe!().game, NearbyRoomInfo.passTheBomb);
-
+    await _createRoom(tester, table, lives: 1);
     final riya = await table.friendJoins(tester, 'Riya');
-    await tester.pumpAndSettle();
-    expect(find.text('Everyone is ready!'), findsOneWidget);
-
-    await tapAndSettle(tester, buttonLabelled('Start Game'));
-    await pumpFrames(tester);
+    await _start(tester, table);
     expect(currentRoute(tester), AppRoutes.bombPlay);
     expect(find.text('Bomb 1'), findsOneWidget);
 
@@ -211,12 +182,10 @@ void main() {
   testWidgets('players who don\'t hold the bomb see who does', (tester) async {
     final table = _Table(seed: 9);
     await _open(tester, table);
-    await _createRoom(tester);
+    await _createRoom(tester, table);
     final riya = await table.friendJoins(tester, 'Riya');
     final ali = await table.friendJoins(tester, 'Ali');
-    await tester.pumpAndSettle();
-    await tapAndSettle(tester, buttonLabelled('Start Game'));
-    await pumpFrames(tester);
+    await _start(tester, table);
 
     await _passUntil(tester, table, riya.localPlayerId!);
     expect(find.text('Riya has the bomb!'), findsOneWidget);

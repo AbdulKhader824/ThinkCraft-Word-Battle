@@ -548,44 +548,6 @@ class PlayerCountPicker extends StatelessWidget {
   }
 }
 
-/// For a nearby room: whether bots take the seats no friend has taken
-/// when the game starts.
-class FillWithBotsSwitch extends StatelessWidget {
-  const FillWithBotsSwitch({
-    super.key,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      type: MaterialType.transparency,
-      child: SwitchListTile(
-        key: const ValueKey('fill-with-bots'),
-        value: value,
-        onChanged: onChanged,
-        contentPadding: EdgeInsets.zero,
-        secondary: const Icon(
-          Icons.smart_toy_rounded,
-          color: AppColors.navy,
-          size: 28,
-        ),
-        title: Text('Fill empty seats with bots', style: AppText.label),
-        subtitle: Text(
-          value
-              ? 'Seats nobody takes get a bot when you start.'
-              : 'Play with just the friends who join.',
-          style: AppText.bodySmall,
-        ),
-      ),
-    );
-  }
-}
-
 /// Large number tiles for choosing how many rounds the game lasts.
 class RoundCountPicker extends StatelessWidget {
   const RoundCountPicker({

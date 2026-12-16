@@ -135,9 +135,8 @@ void main() {
 
       for (final route in [
         AppRoutes.home,
-        AppRoutes.wordBattle,
+        AppRoutes.partyCreate,
         AppRoutes.createRoom,
-        AppRoutes.joinRoom,
         AppRoutes.settings,
         AppRoutes.howToPlay,
       ]) {

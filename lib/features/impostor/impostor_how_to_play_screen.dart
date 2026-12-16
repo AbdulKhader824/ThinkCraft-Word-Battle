@@ -13,7 +13,7 @@ class ImpostorHowToPlayScreen extends StatelessWidget {
     return RulesScreen(
       onBack: () => goBackOrHome(context),
       steps: const [
-        RuleStep(Icons.groups_rounded, AppColors.sky, 'Make or join a room'),
+        RuleStep(Icons.groups_rounded, AppColors.sky, 'Meet in a Party Room'),
         RuleStep(
           Icons.touch_app_rounded,
           AppColors.peach,
@@ -49,7 +49,7 @@ class ImpostorHowToPlayScreen extends StatelessWidget {
       details: const [
         RuleDetail(
           'Get together',
-          'Sit together, or talk on a voice call when playing online. The host creates a room, nearby or online, and 2 to 7 friends tap Join Room.',
+          'Sit together, or talk on a voice call when playing online. Meet in a Party Room with 3 to 8 players, and the host picks The Impostor.',
         ),
         RuleDetail(
           'See your word',

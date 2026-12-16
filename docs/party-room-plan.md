@@ -70,7 +70,11 @@ update (build 6).
   The game grid on the Party Room tab stays until phase 6.
 - [ ] **6. Clean-up and release.** Remove each game's own Create and Join
   and the per-game Join Room screen; docs, How to Play, store screenshots
-  and listing; version 1.0.0+6 and the App Bundle.
+  and listing; version 1.0.0+6 and the App Bundle. Done so far: the Party
+  Room tab's game grid, the party games' start, Create, Join and lobby
+  screens are gone (a game's lobby phase goes to the Party Room); Word
+  Battle's Create screen is Practice only; each game's party settings
+  link to its How to Play, whose words now say to meet in a Party Room.
 
 ## Decisions
 
@@ -80,5 +84,5 @@ update (build 6).
 | Practice with bots | A link in the Party Room tab (Word Battle with bots) |
 | Bots in party rooms | Only Word Battle, with "Fill empty seats with bots" |
 | Scores | Each game has its own results; no party total for now |
-| Old per-game Create and Join | Kept until phase 6, then removed |
+| Old per-game Create and Join | Removed in phase 6, with the Party Room tab's game grid |
 | One Phone tab | Truth or Dare and Dumb Charades now; more later |

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:clock/clock.dart';
@@ -9,7 +10,6 @@ import 'package:thinkcraft_word_battle/services/impostor/app_impostor_service.da
 import 'package:thinkcraft_word_battle/services/impostor/impostor_client.dart';
 import 'package:thinkcraft_word_battle/services/impostor/impostor_engine.dart';
 import 'package:thinkcraft_word_battle/services/impostor/impostor_host.dart';
-import 'package:thinkcraft_word_battle/services/nearby/nearby_discovery.dart';
 import 'package:thinkcraft_word_battle/services/nearby/nearby_link.dart';
 
 import '../../fakes.dart';
@@ -69,23 +69,19 @@ Future<void> _waitFor(WidgetTester tester, bool Function() done) async {
 Future<void> _openImpostor(WidgetTester tester, _Table table) async {
   await pumpGame(tester, impostor: table.service);
   await goToHome(tester);
-  await openRoute(tester, AppRoutes.impostor);
 }
 
-/// Creates a room on this phone and waits for the lobby.
-Future<void> _createRoom(WidgetTester tester) async {
-  await tapAndSettle(tester, buttonLabelled('Create Room'));
-  await tester.enterText(find.byType(TextFormField).first, 'Sam');
-  FocusManager.instance.primaryFocus?.unfocus();
-  await tester.pumpAndSettle();
-  await tester.ensureVisible(buttonLabelled('Create Room'));
-  await tester.pumpAndSettle();
-  // In real time, so the room's network messages flow while friends join.
-  await tester.runAsync(() async {
-    await tester.tap(buttonLabelled('Create Room'));
-    await Future<void>.delayed(const Duration(milliseconds: 50));
-  });
-  await _waitFor(tester, () => currentRoute(tester) == AppRoutes.impostorLobby);
+/// Opens a room on this phone. Games start inside a Party Room, which
+/// skips the game's own lobby, so the tests open one directly.
+Future<void> _createRoom(WidgetTester tester, _Table table) async {
+  await tester.runAsync(
+    () => table.service.createRoom(
+      playerName: 'Sam',
+      avatarIndex: 1,
+      capacity: 4,
+      settings: ImpostorSettings(),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -100,66 +96,14 @@ Future<void> _holdCard(WidgetTester tester, void Function() check) async {
 }
 
 void main() {
-  testWidgets('the hub card opens The Impostor', (tester) async {
-    await pumpGame(tester);
-    await goToHome(tester);
-    await openRoute(tester, AppRoutes.impostor);
-
-    expect(find.text('The Impostor'), findsOneWidget);
-    expect(buttonLabelled('Create Room'), findsOneWidget);
-    expect(buttonLabelled('Join Room'), findsOneWidget);
-    expect(buttonLabelled('How to Play'), findsOneWidget);
-  });
-
-  testWidgets('Create Room asks players, rounds, clue time, turns and topics', (
-    tester,
-  ) async {
-    final table = _Table();
-    await _openImpostor(tester, table);
-    await tapAndSettle(tester, buttonLabelled('Create Room'));
-
-    expect(find.byKey(const ValueKey('mode-practice')), findsNothing);
-    expect(find.byKey(const ValueKey('player-count-2')), findsNothing);
-    expect(find.byKey(const ValueKey('player-count-3')), findsOneWidget);
-    expect(find.text('How many rounds?'), findsOneWidget);
-    expect(find.text('Time for each clue'), findsOneWidget);
-    expect(find.text('Clue turns each'), findsOneWidget);
-    expect(find.text('Word topics (7 of 7)'), findsOneWidget);
-
-    // A topic can be turned off, but the last one stays.
-    await tapAndSettle(tester, find.byKey(const ValueKey('topic-animals')));
-    expect(find.text('Word topics (6 of 7)'), findsOneWidget);
-  });
-
-  testWidgets('the host can leave the lobby, which closes the room', (
-    tester,
-  ) async {
-    final table = _Table();
-    await _openImpostor(tester, table);
-    await _createRoom(tester);
-    expect(currentRoute(tester), AppRoutes.impostorLobby);
-    expect(find.text('Waiting for 2 more friends to join...'), findsOneWidget);
-    expect(table.beacon.describe!().game, NearbyRoomInfo.theImpostor);
-
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    await tester.tap(buttonLabelled('Leave Game'));
-    await _waitFor(tester, () => currentRoute(tester) == AppRoutes.home);
-    await tester.pumpAndSettle();
-    expect(currentRoute(tester), AppRoutes.home);
-    expect(table.engine.room, isNull);
-  });
-
   testWidgets('a whole round on the host phone', (tester) async {
     final table = _Table();
     await _openImpostor(tester, table);
-    await _createRoom(tester);
+    await _createRoom(tester, table);
     final riya = await table.friendJoins(tester, 'Riya');
     final ali = await table.friendJoins(tester, 'Ali');
-    await tester.pumpAndSettle();
-    expect(find.text('Everyone is ready!'), findsOneWidget);
-
-    await tapAndSettle(tester, buttonLabelled('Start Game'));
+    // On the test's clock, so the round's timers move as the test pumps.
+    unawaited(table.service.startGame());
     await pumpFrames(tester);
     expect(currentRoute(tester), AppRoutes.impostorPlay);
     expect(find.text('Hold to see your word'), findsOneWidget);
@@ -263,29 +207,17 @@ void main() {
     final table = _Table();
     ImpostorHost(engine: hostEngine, server: table.server).start();
     await _openImpostor(tester, table);
-    await tapAndSettle(tester, buttonLabelled('Join Room'));
-    await tester.enterText(find.byType(TextFormField).first, 'Sam');
-    await tester.enterText(
-      find.byType(TextFormField).at(1),
-      hostEngine.room!.code,
+    // The host's phone runs on the test's clock, so the join finishes as
+    // the test pumps.
+    unawaited(
+      table.service.joinRoom(
+        playerName: 'Sam',
+        roomCode: hostEngine.room!.code,
+        hostAddress: '10.0.0.9',
+      ),
     );
-    await tapAndSettle(
-      tester,
-      find.text("Can't see the room? Type the address"),
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('host-address')),
-      '10.0.0.9',
-    );
-    await tester.ensureVisible(buttonLabelled('Join Room').last);
-    await tester.pump();
-    await tester.tap(buttonLabelled('Join Room').last);
-    await _waitFor(
-      tester,
-      () => currentRoute(tester) == AppRoutes.impostorLobby,
-    );
-    await tester.pumpAndSettle();
-    await tapAndSettle(tester, buttonLabelled("I'm Ready"));
+    await _waitFor(tester, () => table.service.room != null);
+    unawaited(table.service.setReady(true));
     await _waitFor(tester, () => hostEngine.room!.canStart);
 
     hostEngine.startGame(_host);

@@ -18,14 +18,13 @@ Finder _category(Category category) {
 Future<FakeGameService> _openCreateRoom(WidgetTester tester) async {
   final service = FakeGameService(null);
   await pumpGame(tester, service: service);
-  await goToWordBattle(tester);
-  await tapAndSettle(tester, buttonLabelled('Create Room'));
+  await goToPractice(tester);
   await tester.enterText(find.byType(TextFormField).first, 'Sam');
   return service;
 }
 
 Future<void> _create(WidgetTester tester) async {
-  await tapAndSettle(tester, buttonLabelled('Create Room'));
+  await tapAndSettle(tester, buttonLabelled('Start Practice'));
 }
 
 void main() {

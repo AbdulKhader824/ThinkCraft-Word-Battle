@@ -14,11 +14,10 @@ const _timing = BotTiming();
 void main() {
   testWidgets('a whole game runs on the real service, as host', (tester) async {
     await pumpGame(tester);
-    await goToWordBattle(tester);
+    await goToPractice(tester);
 
-    await tapAndSettle(tester, buttonLabelled('Create Room'));
     await tester.enterText(find.byType(TextFormField).first, 'Sam');
-    await tapAndSettle(tester, buttonLabelled('Create Room'));
+    await tapAndSettle(tester, buttonLabelled('Start Practice'));
     expect(currentRoute(tester), AppRoutes.lobby);
 
     await tester.pump(_timing.ready.$2);
@@ -85,12 +84,12 @@ void main() {
     tester,
   ) async {
     await pumpGame(tester);
-    await goToWordBattle(tester);
+    await goToHome(tester);
 
-    await tapAndSettle(tester, buttonLabelled('Join Room'));
-    await tester.enterText(find.byType(TextFormField).at(0), 'Sam');
-    await tester.enterText(find.byType(TextFormField).at(1), 'ABC234');
-    await tapAndSettle(tester, buttonLabelled('Join Room'));
+    // Joining goes through a Party Room in the app; the game's guest
+    // screens are the same, so the test joins the game directly.
+    await gameService(tester).joinRoom(playerName: 'Sam', roomCode: 'ABC234');
+    await tester.pumpAndSettle();
     expect(find.text('Start Game'), findsNothing);
 
     await tester.pump(_timing.ready.$2);

@@ -48,11 +48,13 @@ void main() {
     });
   });
 
+  // Party games start inside a Party Room; the One Phone games have their
+  // own start screens.
   testWidgets('every game start screen puts its name and buttons in the '
       'same place', (tester) async {
     Rect? title;
     Rect? howToPlay;
-    for (final game in GameCatalog.games) {
+    for (final game in GameCatalog.onePhoneGames) {
       await pumpGame(tester);
       await goToHome(tester);
       await openRoute(tester, game.route!);
@@ -74,7 +76,7 @@ void main() {
   ]) {
     testWidgets('start screens fill the space without a gap '
         '($size, text $textScale)', (tester) async {
-      for (final game in GameCatalog.games) {
+      for (final game in GameCatalog.onePhoneGames) {
         await pumpGame(tester, size: size, textScale: textScale);
         await goToHome(tester);
         await openRoute(tester, game.route!);
@@ -103,7 +105,7 @@ void main() {
     });
   }
 
-  testWidgets('opens on Party Room with the games to play together', (
+  testWidgets('opens on Party Room: create or join a room, or practise', (
     tester,
   ) async {
     await pumpGame(tester);
@@ -111,14 +113,10 @@ void main() {
 
     expect(find.text(PartyRoomTab.pitch), findsOneWidget);
     expect(buttonLabelled('Create Room'), findsOneWidget);
-    for (final game in GameCatalog.partyGames) {
-      await tester.scrollUntilVisible(
-        gameTile(game.id),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-    }
-    for (final game in GameCatalog.onePhoneGames) {
+    expect(buttonLabelled('Join'), findsOneWidget);
+    expect(find.text('Practice Word Battle with bots'), findsOneWidget);
+    // Games are picked inside the room, so the tab has no game tiles.
+    for (final game in GameCatalog.games) {
       expect(gameTile(game.id), findsNothing, reason: game.name);
     }
     // The ideas for later aren't on the hub.
@@ -134,14 +132,6 @@ void main() {
       'truth_or_dare',
       'dumb_charades',
     ]);
-  });
-
-  testWidgets('tapping a game opens its start screen', (tester) async {
-    await pumpGame(tester);
-    await goToHome(tester);
-
-    await openGameTile(tester, 'pass_the_bomb');
-    expect(currentRoute(tester), AppRoutes.bomb);
   });
 
   testWidgets('Create Room opens the Party Room form; Join checks the code', (
@@ -200,7 +190,7 @@ void main() {
       await pumpGame(tester, size: size, textScale: textScale);
       await goToHome(tester);
       await tester.scrollUntilVisible(
-        gameTile(GameCatalog.partyGames.last.id),
+        find.text('Practice Word Battle with bots'),
         200,
         scrollable: find.byType(Scrollable).first,
       );

@@ -41,7 +41,7 @@ void main() {
     testWidgets('a button pops when pressed', (tester) async {
       final sounds = FakeSoundPlayer();
       await pumpGame(tester, sounds: sounds);
-      await goToWordBattle(tester);
+      await goToHome(tester);
       sounds.played.clear();
 
       await tapAndSettle(tester, buttonLabelled('Create Room'));
@@ -52,8 +52,7 @@ void main() {
     testWidgets('choosing a tile blips', (tester) async {
       final sounds = FakeSoundPlayer();
       await pumpGame(tester, sounds: sounds);
-      await goToWordBattle(tester);
-      await tapAndSettle(tester, buttonLabelled('Create Room'));
+      await goToPractice(tester);
       sounds.played.clear();
 
       await tapAndSettle(tester, find.byKey(const ValueKey('player-count-6')));
@@ -95,9 +94,7 @@ void main() {
         sounds: sounds,
         profiles: MemoryProfileStore(const PlayerProfile(soundOn: false)),
       );
-      await goToWordBattle(tester);
-
-      await tapAndSettle(tester, buttonLabelled('Create Room'));
+      await goToPractice(tester);
       await tapAndSettle(tester, find.byKey(const ValueKey('player-count-6')));
 
       expect(sounds.played, isEmpty);

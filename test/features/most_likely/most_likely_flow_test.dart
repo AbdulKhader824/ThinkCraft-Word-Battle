@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:clock/clock.dart';
@@ -9,13 +10,11 @@ import 'package:thinkcraft_word_battle/services/most_likely/app_most_likely_serv
 import 'package:thinkcraft_word_battle/services/most_likely/most_likely_client.dart';
 import 'package:thinkcraft_word_battle/services/most_likely/most_likely_engine.dart';
 import 'package:thinkcraft_word_battle/services/most_likely/most_likely_host.dart';
-import 'package:thinkcraft_word_battle/services/nearby/nearby_discovery.dart';
 import 'package:thinkcraft_word_battle/services/nearby/nearby_link.dart';
 import 'package:thinkcraft_word_battle/services/online/online_rooms.dart';
 
 import '../../fakes.dart';
 import '../../helpers.dart';
-import '../../memory_relay.dart';
 
 const _host = MostLikelyEngine.hostId;
 
@@ -70,35 +69,21 @@ Future<void> _waitFor(WidgetTester tester, bool Function() done) async {
   }
 }
 
-Future<void> _open(
-  WidgetTester tester,
-  _Table table, {
-  List<String>? shared,
-}) async {
-  await pumpGame(tester, mostLikely: table.service, shared: shared);
+Future<void> _open(WidgetTester tester, _Table table) async {
+  await pumpGame(tester, mostLikely: table.service);
   await goToHome(tester);
-  await openRoute(tester, AppRoutes.mostLikely);
 }
 
-/// Creates a room on this phone and waits for the lobby.
-Future<void> _createRoom(WidgetTester tester, {bool online = false}) async {
-  await tapAndSettle(tester, buttonLabelled('Create Room'));
-  await tester.enterText(find.byType(TextFormField).first, 'Sam');
-  FocusManager.instance.primaryFocus?.unfocus();
-  await tester.pumpAndSettle();
-  if (online) {
-    await tapAndSettle(tester, find.byKey(const ValueKey('mode-online')));
-  }
-  await tester.ensureVisible(buttonLabelled('Create Room'));
-  await tester.pumpAndSettle();
-  // In real time, so the room's network messages flow while friends join.
-  await tester.runAsync(() async {
-    await tester.tap(buttonLabelled('Create Room'));
-    await Future<void>.delayed(const Duration(milliseconds: 50));
-  });
-  await _waitFor(
-    tester,
-    () => currentRoute(tester) == AppRoutes.mostLikelyLobby,
+/// Opens a room on this phone. Games start inside a Party Room, which
+/// skips the game's own lobby, so the tests open one directly.
+Future<void> _createRoom(WidgetTester tester, _Table table) async {
+  await tester.runAsync(
+    () => table.service.createRoom(
+      playerName: 'Sam',
+      avatarIndex: 1,
+      capacity: 4,
+      settings: MostLikelySettings(),
+    ),
   );
   await tester.pumpAndSettle();
 }
@@ -110,54 +95,15 @@ Future<void> _skipTimer(WidgetTester tester, MostLikelyEngine engine) async {
 }
 
 void main() {
-  testWidgets('the hub card opens Most Likely To...', (tester) async {
-    await pumpGame(tester);
-    await goToHome(tester);
-    await openRoute(tester, AppRoutes.mostLikely);
-
-    expect(find.text('Most Likely To...'), findsOneWidget);
-    expect(buttonLabelled('Create Room'), findsOneWidget);
-    expect(buttonLabelled('Join Room'), findsOneWidget);
-
-    await tapAndSettle(tester, buttonLabelled('How to Play'));
-    expect(find.text('Vote in secret'), findsOneWidget);
-  });
-
-  testWidgets('Create Room asks players, questions and topics', (tester) async {
-    final table = _Table();
-    await _open(tester, table);
-    await tapAndSettle(tester, buttonLabelled('Create Room'));
-
-    expect(find.byKey(const ValueKey('mode-practice')), findsNothing);
-    expect(find.byKey(const ValueKey('player-count-2')), findsNothing);
-    expect(find.byKey(const ValueKey('player-count-3')), findsOneWidget);
-    expect(find.text('How many questions?'), findsOneWidget);
-    expect(find.byKey(const ValueKey('question-count-20')), findsOneWidget);
-    expect(find.text('Question topics (4 of 4)'), findsOneWidget);
-
-    // A topic can be turned off, but the last one stays.
-    for (final topic in ['silly', 'future', 'adventure', 'everyday']) {
-      await tester.ensureVisible(find.byKey(ValueKey('topic-$topic')));
-      await tapAndSettle(tester, find.byKey(ValueKey('topic-$topic')));
-    }
-    expect(find.text('Question topics (1 of 4)'), findsOneWidget);
-  });
-
   testWidgets('a whole round on the host phone, then the leaderboard', (
     tester,
   ) async {
     final table = _Table();
     await _open(tester, table);
-    await _createRoom(tester);
-    expect(find.text('Waiting for 2 more friends to join...'), findsOneWidget);
-    expect(table.beacon.describe!().game, NearbyRoomInfo.mostLikelyTo);
-
+    await _createRoom(tester, table);
     final riya = await table.friendJoins(tester, 'Riya');
     final ali = await table.friendJoins(tester, 'Ali');
-    await tester.pumpAndSettle();
-    expect(find.text('Everyone is ready!'), findsOneWidget);
-
-    await tapAndSettle(tester, buttonLabelled('Start Game'));
+    unawaited(table.service.startGame());
     await pumpFrames(tester);
     expect(currentRoute(tester), AppRoutes.mostLikelyPlay);
 
@@ -225,29 +171,17 @@ void main() {
     final table = _Table();
     MostLikelyHost(engine: hostEngine, server: table.server).start();
     await _open(tester, table);
-    await tapAndSettle(tester, buttonLabelled('Join Room'));
-    await tester.enterText(find.byType(TextFormField).first, 'Sam');
-    await tester.enterText(
-      find.byType(TextFormField).at(1),
-      hostEngine.room!.code,
+    // The host's phone runs on the test's clock, so the join finishes as
+    // the test pumps.
+    unawaited(
+      table.service.joinRoom(
+        playerName: 'Sam',
+        roomCode: hostEngine.room!.code,
+        hostAddress: '10.0.0.9',
+      ),
     );
-    await tapAndSettle(
-      tester,
-      find.text("Can't see the room? Type the address"),
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('host-address')),
-      '10.0.0.9',
-    );
-    await tester.ensureVisible(buttonLabelled('Join Room').last);
-    await tester.pump();
-    await tester.tap(buttonLabelled('Join Room').last);
-    await _waitFor(
-      tester,
-      () => currentRoute(tester) == AppRoutes.mostLikelyLobby,
-    );
-    await tester.pumpAndSettle();
-    await tapAndSettle(tester, buttonLabelled("I'm Ready"));
+    await _waitFor(tester, () => table.service.room != null);
+    unawaited(table.service.setReady(true));
     await _waitFor(tester, () => hostEngine.room!.canStart);
 
     hostEngine.startGame(_host);
@@ -274,32 +208,6 @@ void main() {
     await _waitFor(tester, () => currentRoute(tester) == AppRoutes.home);
     expect(currentRoute(tester), AppRoutes.home);
     await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
-  });
-
-  testWidgets('an online room shows the code with Share code', (tester) async {
-    final relay = MemoryRelay();
-    final table = _Table(
-      online: OnlineRooms(
-        openSocket: relay.open,
-        relay: Uri.parse('wss://relay.example'),
-        random: Random(1),
-      ),
-    );
-    final shared = <String>[];
-    await _open(tester, table, shared: shared);
-    await _createRoom(tester, online: true);
-
-    final code = table.engine.room!.code;
-    expect(relay.hasRoom(code), isTrue);
-    expect(find.text(code), findsOneWidget);
-    expect(table.beacon.announcing, isFalse);
-
-    await tapAndSettle(tester, buttonLabelled('Share code'));
-    expect(shared.single, contains(code));
-    expect(shared.single, contains('Most Likely To...'));
-
-    await tester.runAsync(table.service.leaveRoom);
     await tester.pumpAndSettle();
   });
 }

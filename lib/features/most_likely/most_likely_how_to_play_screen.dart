@@ -13,7 +13,7 @@ class MostLikelyHowToPlayScreen extends StatelessWidget {
     return RulesScreen(
       onBack: () => goBackOrHome(context),
       steps: const [
-        RuleStep(Icons.groups_rounded, AppColors.sky, 'Make or join a room'),
+        RuleStep(Icons.groups_rounded, AppColors.sky, 'Meet in a Party Room'),
         RuleStep(Icons.help_rounded, AppColors.peach, 'Read the question'),
         RuleStep(
           Icons.how_to_vote_rounded,
@@ -44,7 +44,7 @@ class MostLikelyHowToPlayScreen extends StatelessWidget {
       details: const [
         RuleDetail(
           'Get together',
-          'The host creates a room, nearby or online, and 2 to 7 friends tap Join Room.',
+          'Meet in a Party Room with 3 to 8 players, and the host picks Most Likely To...',
         ),
         RuleDetail(
           'Read the question',

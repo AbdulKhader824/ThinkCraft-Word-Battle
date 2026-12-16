@@ -20,6 +20,8 @@ import '../../services/profile_store.dart';
 import '../../services/rules/room_input_rules.dart';
 import 'room_form_widgets.dart';
 
+/// Practice Word Battle: you and 1-7 bots on this phone, opened from the
+/// Party Room tab. Games with friends start inside a Party Room.
 class CreateRoomScreen extends ConsumerStatefulWidget {
   const CreateRoomScreen({super.key});
 
@@ -33,23 +35,12 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
     text: ref.read(profileProvider).name,
   );
   int _playerCount = 4;
-
-  /// Practice first, so the button always starts a game, even with no
-  /// friends or Wi-Fi around.
-  RoomMode _mode = RoomMode.practice;
-
-  /// For a room with friends: whether bots take the seats friends don't.
-  bool _fillWithBots = false;
   bool _creating = false;
   int _rounds = GameSettings.defaultRounds;
   int _answerSeconds = GameSettings.defaultAnswerSeconds;
   Set<Category> _categories = Category.startingPicks.toSet();
   AnswerCheck _answerCheck = AnswerCheck.smart;
   BotLevel _botLevel = BotLevel.medium;
-
-  /// Practice rooms always have bots; rooms with friends only when they
-  /// fill the empty seats.
-  bool get _hasBots => _mode == RoomMode.practice || _fillWithBots;
 
   @override
   void dispose() {
@@ -73,8 +64,7 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
             playerName: name,
             playerCount: _playerCount,
             avatarIndex: profile.avatarIndex,
-            mode: _mode,
-            fillWithBots: _mode != RoomMode.practice && _fillWithBots,
+            mode: RoomMode.practice,
             settings: GameSettings(
               rounds: _rounds,
               answerSeconds: _answerSeconds,
@@ -99,22 +89,12 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
   @override
   Widget build(BuildContext context) {
     return GameScreen(
-      title: 'Create Room',
+      title: 'Practice',
       onBack: () => goBackOrHome(context),
-      bottom: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (_creating && _mode == RoomMode.online) ...[
-            const OnlineConnectingNote(),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-          GameButton(
-            label: _creating ? 'Opening...' : 'Create Room',
-            icon: Icons.add_circle_rounded,
-            onPressed: _creating ? null : _submit,
-          ),
-        ],
+      bottom: GameButton(
+        label: _creating ? 'Opening...' : 'Start Practice',
+        icon: Icons.play_arrow_rounded,
+        onPressed: _creating ? null : _submit,
       ),
       child: Form(
         key: _formKey,
@@ -140,33 +120,17 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                     ],
                     onSubmitted: (_) => _submit(),
                   ),
-                  const SizedBox(height: AppSpacing.lg),
-                  RoomModePicker(
-                    selected: _mode,
-                    onChanged: (mode) => setState(() => _mode = mode),
-                  ),
-                  // In practice the count is you plus bots. In a room with
-                  // friends it's the room's size: friends fill it, and
-                  // bots can take the seats left over.
+                  // You plus bots.
                   const SizedBox(height: AppSpacing.lg),
                   PlayerCountPicker(
                     selected: _playerCount,
                     onChanged: (count) => setState(() => _playerCount = count),
                   ),
-                  if (_mode != RoomMode.practice) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    FillWithBotsSwitch(
-                      value: _fillWithBots,
-                      onChanged: (on) => setState(() => _fillWithBots = on),
-                    ),
-                  ],
-                  if (_hasBots) ...[
-                    const SizedBox(height: AppSpacing.lg),
-                    BotLevelPicker(
-                      selected: _botLevel,
-                      onChanged: (level) => setState(() => _botLevel = level),
-                    ),
-                  ],
+                  const SizedBox(height: AppSpacing.lg),
+                  BotLevelPicker(
+                    selected: _botLevel,
+                    onChanged: (level) => setState(() => _botLevel = level),
+                  ),
                 ],
               ),
             ),
@@ -201,11 +165,7 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            switch (_mode) {
-              RoomMode.nearby => const NearbyModeNote(),
-              RoomMode.online => const OnlineModeNote(),
-              RoomMode.practice => const PracticeModeNote(),
-            },
+            const PracticeModeNote(),
           ],
         ),
       ),

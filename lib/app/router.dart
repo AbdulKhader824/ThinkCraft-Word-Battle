@@ -2,35 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../features/drawing/drawing_create_screen.dart';
-import '../features/drawing/drawing_home_screen.dart';
 import '../features/drawing/drawing_how_to_play_screen.dart';
-import '../features/drawing/drawing_lobby_screen.dart';
 import '../features/drawing/drawing_play_screen.dart';
 import '../features/drawing/drawing_results_screen.dart';
 import '../features/gameplay/answer_screen.dart';
 import '../features/gameplay/letter_selection_screen.dart';
-import '../features/home/word_battle_screen.dart';
-import '../features/impostor/impostor_create_screen.dart';
-import '../features/impostor/impostor_home_screen.dart';
 import '../features/impostor/impostor_how_to_play_screen.dart';
-import '../features/impostor/impostor_lobby_screen.dart';
 import '../features/impostor/impostor_play_screen.dart';
 import '../features/impostor/impostor_results_screen.dart';
-import '../features/most_likely/most_likely_create_screen.dart';
-import '../features/most_likely/most_likely_home_screen.dart';
 import '../features/most_likely/most_likely_how_to_play_screen.dart';
-import '../features/most_likely/most_likely_lobby_screen.dart';
 import '../features/most_likely/most_likely_play_screen.dart';
 import '../features/most_likely/most_likely_results_screen.dart';
 import '../features/party/party_create_screen.dart';
 import '../features/party/party_lobby_screen.dart';
 import '../features/party/party_pick_screen.dart';
 import '../features/party/party_settings_screen.dart';
-import '../features/pass_the_bomb/bomb_create_screen.dart';
-import '../features/pass_the_bomb/bomb_home_screen.dart';
 import '../features/pass_the_bomb/bomb_how_to_play_screen.dart';
-import '../features/pass_the_bomb/bomb_lobby_screen.dart';
 import '../features/pass_the_bomb/bomb_play_screen.dart';
 import '../features/pass_the_bomb/bomb_results_screen.dart';
 import '../features/dumb_charades/charades_home_screen.dart';
@@ -47,7 +34,6 @@ import '../features/home/splash_screen.dart';
 import '../features/hub/game_catalog.dart';
 import '../features/hub/hub_screen.dart';
 import '../features/lobby/create_room_screen.dart';
-import '../features/lobby/join_room_screen.dart';
 import '../features/lobby/lobby_screen.dart';
 import '../features/results/results_screen.dart';
 import '../features/settings/how_to_play_screen.dart';
@@ -63,7 +49,6 @@ import '../services/game_providers.dart';
 import '../services/impostor/impostor_providers.dart';
 import '../services/most_likely/most_likely_providers.dart';
 import '../services/music_service.dart';
-import '../services/nearby/nearby_discovery.dart';
 import '../services/party/party_providers.dart';
 import '../services/pass_the_bomb/bomb_providers.dart';
 
@@ -73,7 +58,6 @@ abstract final class AppRoutes {
   static const home = '/home';
   static const wordBattle = GameCatalog.wordBattleRoute;
   static const createRoom = '/create';
-  static const joinRoom = '/join';
   static const settings = '/settings';
   static const howToPlay = '/how-to-play';
   static const lobby = '/lobby';
@@ -92,44 +76,27 @@ abstract final class AppRoutes {
 
   // Guess the Drawing.
   static const drawing = GameCatalog.guessTheDrawingRoute;
-  static const drawingCreate = '$drawing/create';
-  static const drawingJoin = '$drawing/join';
   static const drawingHowToPlay = '$drawing/how-to-play';
-  static const drawingLobby = '$drawing/lobby';
   static const drawingPlay = '$drawing/play';
   static const drawingResults = '$drawing/results';
 
-  static const drawingGameRoutes = {drawingLobby, drawingPlay, drawingResults};
+  static const drawingGameRoutes = {drawingPlay, drawingResults};
 
   // The Impostor.
   static const impostor = GameCatalog.theImpostorRoute;
-  static const impostorCreate = '$impostor/create';
-  static const impostorJoin = '$impostor/join';
   static const impostorHowToPlay = '$impostor/how-to-play';
-  static const impostorLobby = '$impostor/lobby';
   static const impostorPlay = '$impostor/play';
   static const impostorResults = '$impostor/results';
 
-  static const impostorGameRoutes = {
-    impostorLobby,
-    impostorPlay,
-    impostorResults,
-  };
+  static const impostorGameRoutes = {impostorPlay, impostorResults};
 
   // Most Likely To...
   static const mostLikely = GameCatalog.mostLikelyToRoute;
-  static const mostLikelyCreate = '$mostLikely/create';
-  static const mostLikelyJoin = '$mostLikely/join';
   static const mostLikelyHowToPlay = '$mostLikely/how-to-play';
-  static const mostLikelyLobby = '$mostLikely/lobby';
   static const mostLikelyPlay = '$mostLikely/play';
   static const mostLikelyResults = '$mostLikely/results';
 
-  static const mostLikelyGameRoutes = {
-    mostLikelyLobby,
-    mostLikelyPlay,
-    mostLikelyResults,
-  };
+  static const mostLikelyGameRoutes = {mostLikelyPlay, mostLikelyResults};
 
   // Truth or Dare, on one phone.
   static const truthOrDare = GameCatalog.truthOrDareRoute;
@@ -141,13 +108,10 @@ abstract final class AppRoutes {
 
   // Pass the Bomb.
   static const bomb = GameCatalog.passTheBombRoute;
-  static const bombCreate = '$bomb/create';
-  static const bombJoin = '$bomb/join';
   static const bombHowToPlay = '$bomb/how-to-play';
-  static const bombLobby = '$bomb/lobby';
   static const bombPlay = '$bomb/play';
   static const bombResults = '$bomb/results';
-  static const bombGameRoutes = {bombLobby, bombPlay, bombResults};
+  static const bombGameRoutes = {bombPlay, bombResults};
 
   // Dumb Charades, on one phone.
   static const charades = GameCatalog.dumbCharadesRoute;
@@ -172,6 +136,16 @@ abstract final class AppRoutes {
       location == partyLobby ||
       location == partyPick ||
       location.startsWith('$partySettings/');
+
+  /// The party games' How to Play, which the host's game settings link to,
+  /// so they can be read while in a Party Room.
+  static const partyHowToPlay = {
+    howToPlay,
+    drawingHowToPlay,
+    impostorHowToPlay,
+    mostLikelyHowToPlay,
+    bombHowToPlay,
+  };
 }
 
 /// The tune for a screen: each game's own once the game has started (its
@@ -202,14 +176,18 @@ String? partyRedirect(String location, {required bool inRoom}) {
   if (!inRoom) {
     return AppRoutes.isPartyRoomRoute(location) ? AppRoutes.home : null;
   }
-  return AppRoutes.isPartyRoomRoute(location) ? null : AppRoutes.partyLobby;
+  if (AppRoutes.isPartyRoomRoute(location)) return null;
+  return AppRoutes.partyHowToPlay.contains(location)
+      ? null
+      : AppRoutes.partyLobby;
 }
 
 /// The Pass the Bomb screen for each stage of its game. The fuse and the
 /// boom share one screen; results have their own.
 String routeForBombPhase(BombPhase phase) {
   return switch (phase) {
-    BombPhase.lobby => AppRoutes.bombLobby,
+    // Games start in a Party Room, which waits while everyone joins.
+    BombPhase.lobby => AppRoutes.partyLobby,
     BombPhase.results => AppRoutes.bombResults,
     _ => AppRoutes.bombPlay,
   };
@@ -229,7 +207,7 @@ String? bombRedirect(String location, BombPhase? phase) {
 /// the reveal share one screen; results have their own.
 String routeForMostLikelyPhase(MostLikelyPhase phase) {
   return switch (phase) {
-    MostLikelyPhase.lobby => AppRoutes.mostLikelyLobby,
+    MostLikelyPhase.lobby => AppRoutes.partyLobby,
     MostLikelyPhase.results => AppRoutes.mostLikelyResults,
     _ => AppRoutes.mostLikelyPlay,
   };
@@ -251,7 +229,7 @@ String? mostLikelyRedirect(String location, MostLikelyPhase? phase) {
 /// shares one screen; results have their own.
 String routeForImpostorPhase(ImpostorPhase phase) {
   return switch (phase) {
-    ImpostorPhase.lobby => AppRoutes.impostorLobby,
+    ImpostorPhase.lobby => AppRoutes.partyLobby,
     ImpostorPhase.results => AppRoutes.impostorResults,
     _ => AppRoutes.impostorPlay,
   };
@@ -274,7 +252,7 @@ String? impostorRedirect(String location, ImpostorPhase? phase) {
 /// put between them.
 String routeForDrawingPhase(DrawingPhase phase) {
   return switch (phase) {
-    DrawingPhase.lobby => AppRoutes.drawingLobby,
+    DrawingPhase.lobby => AppRoutes.partyLobby,
     DrawingPhase.choosing ||
     DrawingPhase.drawing ||
     DrawingPhase.turnResult => AppRoutes.drawingPlay,
@@ -410,28 +388,30 @@ final routerProvider = Provider<GoRouter>((ref) {
       // otherwise Word Battle does, and sends the other games' screens
       // home.
       if (drawingPhase.value != null) {
-        if (inParty.value && drawingPhase.value == DrawingPhase.lobby) {
-          return partyRedirect(location, inRoom: true);
+        // Games start in a Party Room, which waits while everyone's phone
+        // joins, so their own lobby is never shown.
+        if (drawingPhase.value == DrawingPhase.lobby) {
+          return partyRedirect(location, inRoom: inParty.value);
         }
         return drawingRedirect(location, drawingPhase.value);
       }
       if (impostorPhase.value != null) {
-        if (inParty.value && impostorPhase.value == ImpostorPhase.lobby) {
-          return partyRedirect(location, inRoom: true);
+        if (impostorPhase.value == ImpostorPhase.lobby) {
+          return partyRedirect(location, inRoom: inParty.value);
         }
         return impostorRedirect(location, impostorPhase.value);
       }
       if (mostLikelyPhase.value != null) {
-        if (inParty.value && mostLikelyPhase.value == MostLikelyPhase.lobby) {
-          return partyRedirect(location, inRoom: true);
+        if (mostLikelyPhase.value == MostLikelyPhase.lobby) {
+          return partyRedirect(location, inRoom: inParty.value);
         }
         return mostLikelyRedirect(location, mostLikelyPhase.value);
       }
       if (bombPhase.value != null) {
         // A game started from a Party Room skips its own lobby: the room
         // waits while everyone's phone joins.
-        if (inParty.value && bombPhase.value == BombPhase.lobby) {
-          return partyRedirect(location, inRoom: true);
+        if (bombPhase.value == BombPhase.lobby) {
+          return partyRedirect(location, inRoom: inParty.value);
         }
         return bombRedirect(location, bombPhase.value);
       }
@@ -453,9 +433,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       _route(AppRoutes.splash, const SplashScreen()),
       _route(AppRoutes.home, const HubScreen()),
-      _route(AppRoutes.wordBattle, const WordBattleScreen()),
       _route(AppRoutes.createRoom, const CreateRoomScreen()),
-      _route(AppRoutes.joinRoom, const JoinRoomScreen()),
       _route(AppRoutes.settings, const SettingsScreen()),
       _route(AppRoutes.howToPlay, const HowToPlayScreen()),
       _route(AppRoutes.lobby, const LobbyScreen()),
@@ -463,34 +441,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route(AppRoutes.answering, const AnswerScreen()),
       _route(AppRoutes.validation, const ValidationScreen()),
       _route(AppRoutes.results, const ResultsScreen()),
-      _route(AppRoutes.drawing, const DrawingHomeScreen()),
-      _route(AppRoutes.drawingCreate, const DrawingCreateScreen()),
-      _route(
-        AppRoutes.drawingJoin,
-        const JoinRoomScreen(game: NearbyRoomInfo.guessTheDrawing),
-      ),
       _route(AppRoutes.drawingHowToPlay, const DrawingHowToPlayScreen()),
-      _route(AppRoutes.drawingLobby, const DrawingLobbyScreen()),
       _route(AppRoutes.drawingPlay, const DrawingPlayScreen()),
       _route(AppRoutes.drawingResults, const DrawingResultsScreen()),
-      _route(AppRoutes.impostor, const ImpostorHomeScreen()),
-      _route(AppRoutes.impostorCreate, const ImpostorCreateScreen()),
-      _route(
-        AppRoutes.impostorJoin,
-        const JoinRoomScreen(game: NearbyRoomInfo.theImpostor),
-      ),
       _route(AppRoutes.impostorHowToPlay, const ImpostorHowToPlayScreen()),
-      _route(AppRoutes.impostorLobby, const ImpostorLobbyScreen()),
       _route(AppRoutes.impostorPlay, const ImpostorPlayScreen()),
       _route(AppRoutes.impostorResults, const ImpostorResultsScreen()),
-      _route(AppRoutes.mostLikely, const MostLikelyHomeScreen()),
-      _route(AppRoutes.mostLikelyCreate, const MostLikelyCreateScreen()),
-      _route(
-        AppRoutes.mostLikelyJoin,
-        const JoinRoomScreen(game: NearbyRoomInfo.mostLikelyTo),
-      ),
       _route(AppRoutes.mostLikelyHowToPlay, const MostLikelyHowToPlayScreen()),
-      _route(AppRoutes.mostLikelyLobby, const MostLikelyLobbyScreen()),
       _route(AppRoutes.mostLikelyPlay, const MostLikelyPlayScreen()),
       _route(AppRoutes.mostLikelyResults, const MostLikelyResultsScreen()),
       _route(AppRoutes.truthOrDare, const TruthOrDareHomeScreen()),
@@ -501,14 +458,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       _route(AppRoutes.truthOrDarePlay, const TruthOrDarePlayScreen()),
       _route(AppRoutes.truthOrDareResults, const TruthOrDareResultsScreen()),
-      _route(AppRoutes.bomb, const BombHomeScreen()),
-      _route(AppRoutes.bombCreate, const BombCreateScreen()),
-      _route(
-        AppRoutes.bombJoin,
-        const JoinRoomScreen(game: NearbyRoomInfo.passTheBomb),
-      ),
       _route(AppRoutes.bombHowToPlay, const BombHowToPlayScreen()),
-      _route(AppRoutes.bombLobby, const BombLobbyScreen()),
       _route(AppRoutes.bombPlay, const BombPlayScreen()),
       _route(AppRoutes.bombResults, const BombResultsScreen()),
       _route(AppRoutes.charades, const CharadesHomeScreen()),

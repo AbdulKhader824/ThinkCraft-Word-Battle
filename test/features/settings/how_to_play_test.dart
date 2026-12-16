@@ -7,18 +7,16 @@ import '../../helpers.dart';
 void main() {
   Future<void> openHowToPlay(WidgetTester tester) async {
     await pumpGame(tester);
-    await goToWordBattle(tester);
-    await tapAndSettle(tester, buttonLabelled('How to Play'));
+    await goToHome(tester);
+    await openRoute(tester, AppRoutes.howToPlay);
   }
 
-  testWidgets('Word Battle opens How to Play, and Back returns', (
-    tester,
-  ) async {
+  testWidgets('How to Play goes Back to where it was opened', (tester) async {
     await openHowToPlay(tester);
     expect(currentRoute(tester), AppRoutes.howToPlay);
 
     await tapAndSettle(tester, find.byTooltip('Back'));
-    expect(currentRoute(tester), AppRoutes.wordBattle);
+    expect(currentRoute(tester), AppRoutes.home);
   });
 
   testWidgets('shows the five steps as pictures with a few words', (
@@ -27,7 +25,7 @@ void main() {
     await openHowToPlay(tester);
 
     for (final step in [
-      'Make or join a room',
+      'Meet in a Party Room',
       'Get a letter',
       'A word for each category',
       'Vote: correct or not?',
