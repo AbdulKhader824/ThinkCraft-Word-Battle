@@ -7,6 +7,7 @@
 // feature graphic. It lives in tool/, so normal
 // `flutter test` runs never execute it.
 import 'dart:io';
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:clock/clock.dart';
@@ -20,10 +21,17 @@ import 'package:thinkcraft_word_battle/app/router.dart';
 import 'package:thinkcraft_word_battle/core/theme/app_text.dart';
 import 'package:thinkcraft_word_battle/core/widgets/game_screen.dart';
 import 'package:thinkcraft_word_battle/core/widgets/title_3d.dart';
+import 'package:thinkcraft_word_battle/services/nearby/nearby_link.dart';
+import 'package:thinkcraft_word_battle/services/online/online_rooms.dart';
+import 'package:thinkcraft_word_battle/services/party/app_party_service.dart';
+import 'package:thinkcraft_word_battle/services/party/party_client.dart';
+import 'package:thinkcraft_word_battle/services/party/party_engine.dart';
 import 'package:thinkcraft_word_battle/services/rules/game_rules.dart';
+import 'package:thinkcraft_word_battle/services/rules/party_games.dart';
 
 import '../test/fakes.dart';
 import '../test/helpers.dart';
+import '../test/memory_relay.dart';
 import 'icon_background.dart';
 
 const _out = 'docs/store';
@@ -182,7 +190,81 @@ void main() {
     await _shoot(tester, '1_hub');
   });
 
-  testWidgets('2 word battle', (tester) async {
+  testWidgets('2 party room and 3 pick a game', (tester) async {
+    final server = MemoryServer();
+    final relay = MemoryRelay();
+    final party = AppPartyService(
+      engine: PartyEngine(random: Random(7)),
+      finder: FakeRoomFinder(),
+      beacon: FakeRoomBeacon(),
+      startServer: () async => server,
+      connect: server.connect,
+      findAddress: () async => '192.168.1.5',
+      online: OnlineRooms(
+        openSocket: relay.open,
+        relay: Uri.parse('wss://relay.example'),
+        random: Random(7),
+      ),
+    );
+    await pumpGame(tester, party: party);
+    await _phone(tester);
+    await goToHome(tester);
+    await tester.runAsync(
+      () => party.createRoom(
+        playerName: 'Sam',
+        avatarIndex: 1,
+        capacity: 6,
+        online: true,
+      ),
+    );
+    final friends = <PartyClient>[];
+    for (final (name, avatar) in [('Riya', 4), ('Ali', 2), ('Mia', 6)]) {
+      final friend = PartyClient(
+        connect: party.online!.guest(code: party.room!.code, game: 'party'),
+      );
+      await tester.runAsync(
+        () => friend.join(
+          address: '',
+          port: nearbyGamePort,
+          roomCode: party.room!.code,
+          playerName: name,
+          avatarIndex: avatar,
+        ),
+      );
+      friends.add(friend);
+    }
+    await tester.runAsync(
+      () => party.pickGame(
+        PartyGames.passTheBomb,
+        PartyGames.defaults(PartyGames.passTheBomb),
+      ),
+    );
+    for (final friend in friends) {
+      await tester.runAsync(() async {
+        await friend.setReady(true);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+    }
+    await tester.pumpAndSettle();
+    // Down to the faces and the picked game.
+    // All the way down, then back a little so the top edge falls in the
+    // gap above the code card's words.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -1000));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 22));
+    await tester.pumpAndSettle();
+    await _shoot(tester, '2_party_room');
+
+    await openRoute(tester, AppRoutes.partyPick);
+    await _shoot(tester, '3_pick_a_game');
+    for (final friend in friends) {
+      friend.dispose();
+    }
+    await tester.runAsync(party.leaveRoom);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('4 word battle', (tester) async {
     final service = FakeGameService(
       fakeAnsweringRoom(deadline: clock.now().add(GameRules.answerTime)),
     );
@@ -193,10 +275,10 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await pumpFrames(tester);
     await tester.pump(const Duration(seconds: 20));
-    await _shoot(tester, '2_word_battle');
+    await _shoot(tester, '4_word_battle');
   });
 
-  testWidgets('3 truth or dare', (tester) async {
+  testWidgets('5 truth or dare', (tester) async {
     await pumpGame(tester);
     await _phone(tester);
     await goToHome(tester);
@@ -207,10 +289,10 @@ void main() {
     }
     await tapAndSettle(tester, buttonLabelled('Start'));
     await tapAndSettle(tester, buttonLabelled('Dare'));
-    await _shoot(tester, '3_truth_or_dare');
+    await _shoot(tester, '5_truth_or_dare');
   });
 
-  testWidgets('4 dumb charades', (tester) async {
+  testWidgets('6 dumb charades', (tester) async {
     await pumpGame(tester);
     await _phone(tester);
     await goToHome(tester);
@@ -223,9 +305,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
     await tester.pumpAndSettle();
-    await _shoot(tester, '4_dumb_charades_teams');
+    await _shoot(tester, '6_dumb_charades_teams');
     await tapAndSettle(tester, buttonLabelled('Start'));
     await tapAndSettle(tester, find.textContaining(': show me'));
-    await _shoot(tester, '5_dumb_charades_movie');
+    await _shoot(tester, '7_dumb_charades_movie');
   });
 }

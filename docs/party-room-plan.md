@@ -68,13 +68,16 @@ update (build 6).
   is too small for says to wait or pick another. Joining mid-game, drops,
   the host leaving and music already worked from phase 4 and are tested.
   The game grid on the Party Room tab stays until phase 6.
-- [ ] **6. Clean-up and release.** Remove each game's own Create and Join
+- [x] **6. Clean-up and release.** Remove each game's own Create and Join
   and the per-game Join Room screen; docs, How to Play, store screenshots
   and listing; version 1.0.0+6 and the App Bundle. Done so far: the Party
   Room tab's game grid, the party games' start, Create, Join and lobby
   screens are gone (a game's lobby phase goes to the Party Room); Word
   Battle's Create screen is Practice only; each game's party settings
   link to its How to Play, whose words now say to meet in a Party Room.
+  The store listing has a Party Room paragraph, the store screenshots add
+  the Party Room and Pick a Game (7 in all), and the version is 1.0.0+6.
+  Uploading the bundle to Play is left to the developer.
 
 ## Decisions
 

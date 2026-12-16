@@ -16,6 +16,11 @@ PlayPals
 Game night in your pocket! PlayPals has 7 party games to play together,
 round a table with one phone, on the same Wi-Fi, or with friends anywhere.
 
+🎉 ONE PARTY ROOM FOR EVERY GAME
+Make a Party Room and share its code. Friends join once, then you play
+game after game: the host picks the next one, everyone taps Ready, and
+after each game you're all back in the room.
+
 🔤 WORD BATTLE
 A letter drops. Find an animal, a place, a name, a food and more, fast!
 Unique answers score the most, and everyone votes on the tricky ones.
@@ -49,8 +54,8 @@ WHY FAMILIES LIKE IT
 • No ads, no in-app purchases, no accounts and no login
 • Made for ages 7 to 16, and fun for grown-ups too
 • Friendly, kid-safe words, questions and dares
-• Play with friends nearby (same Wi-Fi or a hotspot), online with a room
-  code, or pass one phone around
+• One Party Room for friends nearby (same Wi-Fi or a hotspot) or online
+  with a room code, or pass one phone around
 • Cheerful music and sounds, which you can switch off
 • Big buttons and large-text support
 
