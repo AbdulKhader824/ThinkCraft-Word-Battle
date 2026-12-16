@@ -15,14 +15,15 @@ abstract final class AppAssets {
   /// tool/import_pals_picture.py).
   static const pals = 'assets/images/pals.webp';
 
-  static const fox = 'assets/images/animals/fox.svg';
-  static const penguin = 'assets/images/animals/penguin.svg';
-  static const owl = 'assets/images/animals/owl.svg';
-  static const cat = 'assets/images/animals/cat.svg';
-  static const bear = 'assets/images/animals/bear.svg';
-  static const parrot = 'assets/images/animals/parrot.svg';
-  static const frog = 'assets/images/animals/frog.svg';
-  static const bunny = 'assets/images/animals/bunny.svg';
+  /// The player characters: round glossy blobs, original SVG.
+  static const kingPip = 'assets/images/pals/king_pip.svg';
+  static const coolBlu = 'assets/images/pals/cool_blu.svg';
+  static const sunnyCoral = 'assets/images/pals/sunny_coral.svg';
+  static const starryMint = 'assets/images/pals/starry_mint.svg';
+  static const zestyLemon = 'assets/images/pals/zesty_lemon.svg';
+  static const berryPop = 'assets/images/pals/berry_pop.svg';
+  static const peachyPuff = 'assets/images/pals/peachy_puff.svg';
+  static const splash = 'assets/images/pals/splash.svg';
 
   static const crown = 'assets/images/stickers/crown.svg';
   static const star = 'assets/images/stickers/star.svg';
@@ -31,15 +32,26 @@ abstract final class AppAssets {
   static const pencil = 'assets/images/stickers/pencil.svg';
   static const stickers = [crown, star, sun, cloud, pencil];
 
-  static const animals = [fox, penguin, owl, cat, bear, parrot, frog, bunny];
-  static const animalNames = [
-    'Fox',
-    'Penguin',
-    'Owl',
-    'Cat',
-    'Bear',
-    'Parrot',
-    'Frog',
-    'Bunny',
+  /// In this order, because a player's character travels between phones
+  /// as its position here.
+  static const characters = [
+    kingPip,
+    coolBlu,
+    sunnyCoral,
+    starryMint,
+    zestyLemon,
+    berryPop,
+    peachyPuff,
+    splash,
+  ];
+  static const characterNames = [
+    'King Pip',
+    'Cool Blu',
+    'Sunny Coral',
+    'Starry Mint',
+    'Zesty Lemon',
+    'Berry Pop',
+    'Peachy Puff',
+    'Splash',
   ];
 }

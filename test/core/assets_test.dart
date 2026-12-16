@@ -11,7 +11,7 @@ void main() {
   for (final path in const [
     AppAssets.logo,
     AppAssets.tilo,
-    ...AppAssets.animals,
+    ...AppAssets.characters,
     ...AppAssets.stickers,
   ]) {
     test('$path is bundled and parses as SVG', () async {
@@ -43,6 +43,6 @@ void main() {
   });
 
   test('there is an avatar for each of the 8 players', () {
-    expect(AppAssets.animals.toSet(), hasLength(8));
+    expect(AppAssets.characters.toSet(), hasLength(8));
   });
 }

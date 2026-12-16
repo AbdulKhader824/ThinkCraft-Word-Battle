@@ -80,8 +80,28 @@ void main() {
     for (var index = 0; index < PlayerProfile.avatarCount; index++) {
       final finder = find.byKey(ValueKey('avatar-$index'));
       expect(finder, findsOneWidget);
-      expect(tester.getSemantics(finder).label, AppAssets.animalNames[index]);
+      expect(
+        tester.getSemantics(finder).label,
+        AppAssets.characterNames[index],
+      );
     }
+  });
+
+  testWidgets('the chosen character is named beside the heading', (
+    tester,
+  ) async {
+    await _openSettings(tester);
+    final pill = find.byKey(const ValueKey('character-name'));
+
+    expect(
+      find.descendant(of: pill, matching: find.text('King Pip')),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('avatar-5')));
+    expect(
+      find.descendant(of: pill, matching: find.text('Berry Pop')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('characters sit three to a row, the last two centred', (

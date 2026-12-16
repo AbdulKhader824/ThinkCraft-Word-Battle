@@ -90,7 +90,7 @@ class _SplashScreenState extends State<SplashScreen> {
         precacheImage(AssetImage(game.picture), context, onError: (_, _) {}),
       for (final path in [
         ...AppAssets.stickers,
-        ...AppAssets.animals,
+        ...AppAssets.characters,
         AppAssets.tilo,
       ])
         _loadSvg(path),

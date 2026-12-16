@@ -104,7 +104,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Your character', style: AppText.label),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text('Your character', style: AppText.label),
+                      ),
+                      Container(
+                        key: const ValueKey('character-name'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm,
+                          vertical: AppSpacing.xxs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.mint.withValues(alpha: 0.22),
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        child: Text(
+                          AppAssets.characterNames[_avatarIndex %
+                              AppAssets.characterNames.length],
+                          style: AppText.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: AppSpacing.sm),
                   // Three to a row, each a third of the card, so the rows
                   // fill it; the last row's two sit in the middle.
@@ -239,7 +261,7 @@ class _AvatarChoice extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: AppAssets.animalNames[index],
+      label: AppAssets.characterNames[index],
       excludeSemantics: true,
       child: InkWell(
         key: ValueKey('avatar-$index'),

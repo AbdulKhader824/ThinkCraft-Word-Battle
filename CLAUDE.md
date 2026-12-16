@@ -136,7 +136,7 @@ Sticker art is in `assets/images/stickers/`. Each category has an illustrated
 soft background and the subjects large and centred (`CategoryPicture`,
 from `assets/images/categories/`, shown whole),
 used on Create Room, the Lobby, answer cards, voting and How to Play. The
-animal characters are used for player avatars. To replace the pictures, run
+blob characters are used for player avatars. To replace the pictures, run
 `py -3 tool/import_category_pictures.py "<folder of PNGs>"` with files named
 like `Animal.png` and `Person name.png`, which resizes them to 900x600 WebP
 and makes the white left outside the frame see-through (picture makers
@@ -193,8 +193,16 @@ the picture, run `py -3 tool/import_pals_picture.py "<pals.png>"` (a square
 PNG on plain white), then the three icon and splash commands below. The old
 tile-pals logo (`assets/images/logo.svg`) is kept for the store screenshots.
 
-Characters: Tilo is the mascot, a round mint letter tile with a face. The
-animal characters are original SVG.
+Characters: Tilo is the mascot, a round mint letter tile with a face.
+Players are 8 glossy blob characters, original SVG in `assets/images/pals/`
+(`AppAssets.characters`, each on a light shade of its colour from
+`AppColors.avatarTints`): King Pip (purple, crown), Cool Blu (blue,
+sunglasses), Sunny Coral (laughing), Starry Mint (cheering, a star on
+top), Zesty Lemon (winking), Berry Pop (starry-eyed), Peachy Puff (tongue
+out) and Splash (teal, amazed). Their order never changes, because a
+player's character travels between phones as its position. They replaced
+the animal characters, after a settings design with blobs; Settings shows
+the chosen one's name in a pill.
 
 ## Game decisions
 

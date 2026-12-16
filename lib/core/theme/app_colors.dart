@@ -26,15 +26,16 @@ abstract final class AppColors {
   static const bronze = Color(0xFFB5763A);
 
   /// Soft circles behind each player's character.
+  /// Behind each character, a light shade of its own colour.
   static const avatarTints = [
-    Color(0xFFE3F4FF),
-    Color(0xFFFFF4CC),
-    Color(0xFFEDE6FB),
-    Color(0xFFFFE6E3),
-    Color(0xFFE3F9EF),
+    Color(0xFFEFE6FF),
+    Color(0xFFDDF2FF),
+    Color(0xFFFFE6E1),
+    Color(0xFFDDF8EA),
+    Color(0xFFFFF5CC),
+    Color(0xFFFFE3EC),
     Color(0xFFFFEEDD),
-    Color(0xFFDFF3FF),
-    Color(0xFFF3ECFF),
+    Color(0xFFDDF7F6),
   ];
 
   /// The sky behind every screen, from top to bottom.
