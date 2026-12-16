@@ -191,7 +191,9 @@ bar fills as the pictures load; it goes to the hub once they have and at
 least 1.5 seconds have passed, or after 3 seconds at the latest. To replace
 the picture, run `py -3 tool/import_pals_picture.py "<pals.png>"` (a square
 PNG on plain white), then the three icon and splash commands below. The old
-tile-pals logo (`assets/images/logo.svg`) is kept for the store screenshots.
+tile-pals logo (`assets/images/logo.svg`) is no longer shown; the Play
+icon (`docs/store/icon_512.png`, the app icon at 512) and feature graphic
+show the pals, rendered by `tool/store_screenshots_test.dart`.
 
 Characters: Tilo is the mascot, a round mint letter tile with a face.
 Players are 8 glossy blob characters, original SVG in `assets/images/pals/`

@@ -14,8 +14,8 @@ import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:thinkcraft_word_battle/core/constants/app_constants.dart';
 import 'package:thinkcraft_word_battle/app/app.dart';
 import 'package:thinkcraft_word_battle/app/router.dart';
 import 'package:thinkcraft_word_battle/core/theme/app_text.dart';
@@ -32,7 +32,6 @@ import 'package:thinkcraft_word_battle/services/rules/party_games.dart';
 import '../test/fakes.dart';
 import '../test/helpers.dart';
 import '../test/memory_relay.dart';
-import 'icon_background.dart';
 
 const _out = 'docs/store';
 
@@ -109,20 +108,13 @@ void main() {
   });
 
   test('store icon, 512 x 512', () async {
-    final svg = File('assets/images/logo.svg').readAsStringSync();
-    final logo = await vg.loadPicture(SvgStringLoader(svg), null);
-    const size = 512.0;
-    const logoWidth = 400.0;
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
-    paintIconBackground(canvas, size);
-    final scale = logoWidth / logo.size.width;
-    final logoHeight = logo.size.height * scale;
-    canvas
-      ..translate((size - logoWidth) / 2, (size - logoHeight) / 2)
-      ..scale(scale)
-      ..drawPicture(logo.picture);
-    final image = await recorder.endRecording().toImage(512, 512);
+    // The app icon itself (the pals on their sunburst), at Play's size.
+    final codec = await ui.instantiateImageCodec(
+      File('assets/branding/icon.png').readAsBytesSync(),
+      targetWidth: 512,
+      targetHeight: 512,
+    );
+    final image = (await codec.getNextFrame()).image;
     final png = await image.toByteData(format: ui.ImageByteFormat.png);
     File('$_out/icon_512.png')
       ..createSync(recursive: true)
@@ -147,7 +139,7 @@ void main() {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  SvgPicture.asset('assets/images/logo.svg', width: 300),
+                  Image.asset(AppAssets.pals, width: 340),
                   const SizedBox(width: 40),
                   Column(
                     mainAxisSize: MainAxisSize.min,
@@ -176,9 +168,13 @@ void main() {
         ),
       ),
     );
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 500)),
-    );
+    await tester.runAsync(() async {
+      await precacheImage(
+        const AssetImage(AppAssets.pals),
+        tester.element(find.byType(Row).first),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    });
     await tester.pump(const Duration(milliseconds: 100));
     await _shoot(tester, 'feature_graphic', root: find.byType(MaterialApp));
   });
